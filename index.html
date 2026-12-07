@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gift Maker 🎁</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Dancing+Script:wght@600;700&family=Kalam:wght@400;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:'Poppins',sans-serif;overflow:hidden;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input{user-select:text;-webkit-user-select:text}
+body.home{background:linear-gradient(135deg,#ff8fb8 0%,#ff8fb8 50%,#ffd600 50%,#ffd600 100%)}
+body.L{background:radial-gradient(circle at 30% 20%,#ffd6e8,#ff8fb8 45%,#c2185b)}
+body.L.alert{background:#0a0000}
+body.L.final{background:radial-gradient(circle at 50% 40%,#3a0d2e,#1a0614 70%)}
+body.R{background:#ffd600 radial-gradient(rgba(0,0,0,.12) 2px,transparent 2px);background-size:18px 18px}
+body.R.final{background:#ffb300 radial-gradient(rgba(255,255,255,.25) 2px,transparent 2px);background-size:18px 18px}
+body.shake{animation:shk .5s}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40}
+
+/* ===== PANEL (home / maker / tracker) ===== */
+.panel{position:relative;z-index:5;width:min(92vw,420px);max-height:94vh;overflow-y:auto;background:#fff;border:4px solid #000;border-radius:18px;padding:24px 20px;box-shadow:8px 8px 0 #000;text-align:center}
+.panel h1{font-family:'Bangers',cursive;font-size:38px;letter-spacing:1px;text-shadow:2px 2px 0 #ffd600;line-height:1.1;margin-bottom:6px}
+.L .panel h1{font-family:'Dancing Script',cursive;color:#c2185b;text-shadow:none;letter-spacing:0}
+.sub{color:#666;font-size:13px;margin-bottom:16px}
+.warn{background:#ffebee;border:2px solid #d50000;border-radius:10px;padding:8px;font-size:12px;color:#b71c1c;margin-bottom:14px}
+.fld{text-align:left;margin-bottom:12px}
+.fld label{font-size:13px;font-weight:600;display:block;margin-bottom:4px}
+.fld input{width:100%;padding:12px 14px;border:3px solid #000;border-radius:12px;font-size:15px;font-family:inherit;outline:none;background:#fff}
+.opt{color:#999;font-weight:400}
+.pbtn{width:100%;margin-top:6px;padding:12px;border:3px solid #000;border-radius:30px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:4px 4px 0 #000;background:#ffd600}
+.L .pbtn{background:#e91e63;color:#fff}
+.bk{background:none;border:none;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;display:block;margin-bottom:6px}
+.pick{width:100%;display:flex;gap:12px;align-items:center;text-align:left;border:3px solid #000;border-radius:16px;padding:14px;margin-top:14px;
+  box-shadow:4px 4px 0 #000;cursor:pointer;font-family:inherit;transition:transform .1s}
+.pick:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.pick.l{background:#fce4ec}.pick.r{background:#fff59d}
+.pick .e{font-size:44px}
+.pick b{font-size:17px;display:block}
+.pick small{color:#555;font-size:12px}
+.res{margin-top:16px;text-align:left;background:#fffde7;border:2px dashed #000;border-radius:14px;padding:14px}
+.L .res{background:#fff0f6}
+.res b{font-size:14px}
+.res small{display:block;color:#666;margin:2px 0 8px;font-size:12px}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0;padding:10px;border:2px solid #000;border-radius:10px;font-size:12px;font-family:inherit}
+.mini{padding:8px 14px;border:2px solid #000;border-radius:10px;background:#000;color:#ffd600;font-weight:600;cursor:pointer;font-family:inherit;font-size:13px;white-space:nowrap;text-decoration:none;display:inline-block}
+.L .mini{background:#e91e63;color:#fff}
+.mini.wa{background:#25d366;color:#fff;margin-top:8px}
+.status{margin:16px 0;padding:22px;border-radius:16px;background:#fffde7;border:3px solid #000}
+.L .status{background:#fff0f6}
+.status .em{font-size:64px;line-height:1.2}
+.status h2{font-family:'Bangers',cursive;font-size:30px;letter-spacing:1px}
+.L .status h2{font-family:'Dancing Script',cursive;letter-spacing:0;color:#c2185b}
+.status p{color:#555;font-size:14px;margin-top:6px}
+.tl{font-size:13px;color:#555;text-align:left}
+
+/* ===== GIFT BOX ===== */
+#stage{position:relative;z-index:2;display:none;flex-direction:column;align-items:center}
+.top{margin-bottom:40px;text-align:center;padding:0 10px;transition:opacity .3s}
+.L .top{font-family:'Dancing Script',cursive;font-size:32px;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.3)}
+.R .top{font-family:'Bangers',cursive;font-size:40px;letter-spacing:1px;color:#000;text-shadow:3px 3px 0 #fff}
+.L{--box:linear-gradient(135deg,#ff4d8d,#e91e63);--lid:linear-gradient(135deg,#ff6fa3,#f0306f);--rib:#ffc107;--knot:#ffb300;--bd:0 solid transparent;--sh:0 15px 30px rgba(0,0,0,.3)}
+.R{--box:#7c4dff;--lid:#9575ff;--rib:#ff1744;--knot:#d50000;--bd:4px solid #000;--sh:6px 6px 0 #000}
+.gift{position:relative;width:200px;height:200px;cursor:pointer;animation:float 2.8s ease-in-out infinite}
+.gift:hover{animation:wiggle .4s ease-in-out infinite}
+.box{position:absolute;bottom:0;left:10px;width:180px;height:140px;background:var(--box);border:var(--bd);border-radius:8px;box-shadow:var(--sh);transition:transform .6s .3s,opacity .6s .3s;overflow:hidden}
+.lid{position:absolute;top:30px;left:0;width:200px;height:45px;background:var(--lid);border:var(--bd);border-radius:8px;z-index:3;box-shadow:0 5px 10px rgba(0,0,0,.2);transition:transform .7s cubic-bezier(.5,-.5,.3,1.4),opacity .7s}
+.box::before,.lid::before{content:'';position:absolute;left:50%;transform:translateX(-50%);width:28px;height:100%;background:var(--rib)}
+.box::after{content:'';position:absolute;top:50%;left:0;transform:translateY(-50%);width:100%;height:24px;background:var(--rib)}
+.qm{display:none;position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-family:'Bangers',cursive;font-size:30px;color:#fff;z-index:2;text-shadow:2px 2px 0 #000}
+.R .qm{display:block}
+.bow{position:absolute;top:-38px;left:50%;transform:translateX(-50%);width:110px;height:45px}
+.loop{position:absolute;bottom:0;width:50px;height:40px;border:9px solid var(--rib);border-radius:50%;transition:transform .6s,opacity .6s}
+.loop.l{left:0;transform:rotate(-25deg)}.loop.r{right:0;transform:rotate(25deg)}
+.knot{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);width:22px;height:22px;background:var(--knot);border-radius:6px;transition:opacity .3s}
+.gift.open{animation:none}
+.gift.open .loop.l{transform:translate(-90px,-70px) rotate(-160deg);opacity:0}
+.gift.open .loop.r{transform:translate(90px,-70px) rotate(160deg);opacity:0}
+.gift.open .knot{opacity:0}
+.gift.open .lid{transform:translateY(-320px) rotate(-35deg);opacity:0}
+.gift.open .box{transform:scale(.3) translateY(250px);opacity:0}
+.hint{margin-top:35px;font-size:17px;font-weight:600;animation:pulse 1.4s infinite;transition:opacity .3s;text-align:center}
+.L .hint{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+
+/* ===== CARD BASE ===== */
+.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(0);width:min(90vw,380px);max-height:92vh;overflow-y:auto;
+  padding:28px 22px 24px;background:#fff;text-align:center;z-index:5;transition:transform .35s cubic-bezier(.3,1.5,.5,1);cursor:pointer}
+.card.show{transform:translate(-50%,-50%) scale(1)}
+.L .card{border-radius:22px;box-shadow:0 25px 60px rgba(0,0,0,.35)}
+.R .card{border:4px solid #000;border-radius:18px;box-shadow:8px 8px 0 #000}
+.title{margin-bottom:12px;line-height:1.2}
+.L .title{font-family:'Dancing Script',cursive;font-size:34px}
+.R .title{font-family:'Bangers',cursive;font-size:32px;letter-spacing:1px;line-height:1.15;text-shadow:2px 2px 0 #ffd600}
+.shayari{white-space:pre-line}
+.L .shayari{font-family:'Dancing Script',cursive;font-size:23px;line-height:1.6;min-height:140px}
+.R .shayari{font-family:'Kalam',cursive;font-size:21px;line-height:1.55;min-height:120px}
+.next{margin-top:14px;font-size:13px;opacity:0;transition:opacity .4s}
+.R .next{font-weight:600}
+.next.on{opacity:1;animation:pulse 1.5s infinite}
+.btns{display:flex;gap:15px;justify-content:center;margin-top:22px}
+.btn{padding:11px 26px;border-radius:30px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;transition:transform .15s}
+.L .btn{border:none}
+.L .yes{background:#e91e63;color:#fff;box-shadow:0 6px 15px rgba(233,30,99,.4)}
+.L .no{background:#eee;color:#555}
+.R .btn{border:3px solid #000;box-shadow:4px 4px 0 #000}
+.R .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.R .yes{background:#00e676}.R .no{background:#ff5252;color:#fff}.blk{background:#ffd600}
+.tiny{font-size:11px;margin-top:6px;opacity:.75}
+.L .big{font-size:64px;display:inline-block;animation:beat 1s infinite;touch-action:none}
+.R .big{font-size:60px}
+
+/* ===== LOVE THEMES ===== */
+.t-letter{background:#fffaf3 repeating-linear-gradient(transparent 0 36px,#ffd6e0 36px 37px)!important;border:2px solid #ffb3c8}
+.t-letter .title{color:#c2185b}.t-letter .shayari{color:#6a1b4d}.t-letter .next{color:#e91e63}
+.t-alert{background:#0d0d0d!important;border:2px solid #ff1744;color:#ff5252;font-family:'Courier New',monospace;box-shadow:0 0 40px rgba(255,23,68,.6)!important}
+.t-alert .title{font-family:'Courier New',monospace!important;font-weight:700;font-size:24px!important;color:#ff1744}
+.glitch{animation:glitch .12s infinite}
+.t-alert .bar{height:14px;background:#331111;border-radius:10px;overflow:hidden;margin:16px 0;border:1px solid #ff1744}
+.t-alert .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff4081,#d50000);transition:width .4s}
+.t-relax{background:linear-gradient(160deg,#e8f5e9,#fff)!important;border:2px solid #81c784}
+.t-relax .title{color:#2e7d32}.t-relax .shayari{color:#33691e}.t-relax .next{color:#43a047}
+.t-mind{background:radial-gradient(circle at 50% 0,#3949ab,#1a237e 60%,#0d0d2b)!important;color:#fff;border:2px solid #9fa8da}
+.t-mind .title{color:#fff;font-size:28px!important}
+.t-mind .shayari{color:#e8eaf6;font-family:'Poppins',sans-serif!important;font-size:18px!important;min-height:110px!important}
+.t-mind .next{color:#ffd54f}
+.ball{font-size:56px;display:inline-block;animation:float 2s ease-in-out infinite}
+.ball.spin{animation:spin .5s linear infinite}
+.t-scratch{background:linear-gradient(160deg,#fff8e1,#ffe0b2)!important;border:3px dashed #ffa000}
+.t-scratch .title{color:#e65100}.t-scratch .next{color:#ef6c00}
+.scratch{position:relative;width:100%;height:180px;border-radius:14px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;
+  padding:14px;font-family:'Dancing Script',cursive;font-size:22px;color:#6a1b4d;white-space:pre-line;line-height:1.5;box-shadow:inset 0 0 0 2px #ffcc80}
+.scratch canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;transition:opacity .5s}
+.t-game{background:linear-gradient(160deg,#6a1b9a,#d81b60)!important;color:#fff;border:2px solid #f8bbd0}
+.t-game .title,.t-game .shayari{color:#fff}.t-game .next{color:#ffe082}
+.play{position:relative;height:230px;margin-top:8px;border-radius:16px;background:rgba(255,255,255,.12);overflow:hidden}
+.hb{position:absolute;font-size:42px;line-height:1;cursor:pointer;animation:popin .3s ease-out}
+.count{font-weight:600;font-size:15px}
+.t-ask{border:3px solid #ff80ab}.t-ask .title{color:#c2185b}
+.t-final{background:linear-gradient(160deg,#fff,#fff0f6)!important;border:3px solid #ffd54f;box-shadow:0 0 60px rgba(255,213,79,.6)!important}
+.t-final .title{color:#c2185b}.t-final .shayari{color:#6a1b4d;font-size:20px!important;min-height:auto!important}
+.t-final .tiny{color:#ad1457}
+.lang{font-family:'Dancing Script',cursive;font-size:28px;color:#e91e63;height:42px;transition:opacity .3s}
+.since{margin-top:14px;background:#fce4ec;border-radius:12px;padding:10px;color:#ad1457;font-weight:600;font-size:14px}
+.t-final .coupon{margin-top:14px;border:2px dashed #e91e63;border-radius:14px;padding:14px;background:#fff;font-size:14px;color:#6a1b4d}
+.cp{margin:5px 0}
+.code{font-weight:700;letter-spacing:4px;color:#c2185b;font-size:20px;margin:6px 0}
+.sign{margin-top:12px;font-family:'Dancing Script',cursive;font-size:24px;color:#c2185b}
+
+/* ===== ROAST THEMES ===== */
+.t-lotto{background:linear-gradient(160deg,#1b5e20,#2e7d32)!important;color:#fff}
+.t-lotto .title{color:#ffd600;text-shadow:2px 2px 0 #000!important}
+.amt{font-family:'Bangers',cursive;font-size:50px;color:#ffd600;letter-spacing:2px;text-shadow:3px 3px 0 #000;margin:8px 0 18px}
+.t-reject .title{color:#d50000;text-shadow:2px 2px 0 #000!important}
+.t-paper{background:#fffde7 repeating-linear-gradient(transparent 0 33px,#ffe082 33px 34px)!important}
+.t-quiz{background:#e3f2fd!important}
+.q{font-weight:600;font-size:17px;margin:6px 0 14px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.op{padding:12px 8px;border:3px solid #000;border-radius:12px;background:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 #000}
+.op.ok{background:#00e676}.op.bad{background:#ff5252;color:#fff}
+.an{font-weight:600;margin-top:14px}
+.t-quiz .bar{height:16px;background:#eee;border:2px solid #000;border-radius:10px;overflow:hidden;margin:12px 0}
+.t-quiz .bar i{display:block;height:100%;width:0;background:#ff1744;transition:width 1.6s}
+.t-slot{background:#111!important;color:#fff;border-color:#ffd600!important}
+.t-slot .title{color:#ffd600;text-shadow:2px 2px 0 #d50000!important}
+.t-slot .next{color:#ffd600}
+.reels{display:flex;gap:6px;margin:14px 0}
+.reel{flex:1;background:#fff;color:#000;border:3px solid #ffd600;border-radius:10px;padding:10px 4px;font-weight:700;font-size:13px;min-height:62px;display:flex;align-items:center;justify-content:center;line-height:1.2}
+.slot-res{font-family:'Kalam',cursive;font-size:20px;color:#ffd600;min-height:50px;white-space:pre-line;margin-bottom:12px}
+.t-mirror{background:#fce4ec!important}
+.mirror{position:relative;border:4px solid #000;border-radius:14px;overflow:hidden;margin:10px auto 0;background:#000;width:100%;max-width:280px;aspect-ratio:3/4;max-height:45vh}
+.mirror video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.crown{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:44px}
+.mlabel{position:absolute;left:0;right:0;bottom:0;background:#d50000;color:#fff;font-family:'Bangers',cursive;font-size:19px;letter-spacing:1px;padding:6px;animation:blink .8s infinite}
+.t-cert{background:#fffaf0!important;border:7px double #b8860b!important}
+.t-cert .title{font-size:28px!important;color:#8d6e00;text-shadow:none!important}
+.cname{font-family:'Kalam',cursive;font-size:38px;font-weight:700;color:#000;border-bottom:2px solid #b8860b;display:inline-block;padding:0 14px;margin:4px 0}
+.awards{font-size:14px;text-align:left;margin:12px auto 0;max-width:310px;line-height:1.7}
+.stamp{position:absolute;right:14px;bottom:60px;border:4px solid #d50000;color:#d50000;font-family:'Bangers',cursive;font-size:24px;padding:2px 12px;border-radius:8px;
+  transform:rotate(-15deg) scale(3);opacity:0;animation:slam .35s 1.2s forwards}
+.sig{font-family:'Kalam',cursive;font-size:18px;margin-top:14px}
+.t-rfinal{background:linear-gradient(160deg,#fff,#fff8e1)!important}
+.t-rfinal .shayari{font-size:20px!important;min-height:auto!important}
+.t-rfinal .coupon{margin-top:14px;border:3px dashed #000;border-radius:14px;padding:14px;background:#ffd600;font-size:14px;line-height:1.8}
+
+/* ===== OVERLAYS ===== */
+.ov{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:20px}
+.ov .shayari{color:#fff;min-height:auto!important}
+.L .ov .shayari{text-shadow:0 0 12px #ff4d8d}
+.L .ov .next{color:#ff80ab}
+.R .ov .next{color:#ffd600}
+.ov.shake{animation:shk .4s}
+/* love overlays */
+.ov.call{background:linear-gradient(180deg,#141428,#3a1c4a);justify-content:space-around;padding:60px 20px}
+.cnm{font-size:30px;font-weight:600}.csub{opacity:.85;margin-top:6px}
+.avatar{width:130px;height:130px;border-radius:50%;background:linear-gradient(135deg,#ff4d8d,#e91e63);font-size:64px;display:flex;align-items:center;justify-content:center;animation:ringp 1.4s infinite}
+.cmsg{font-family:'Dancing Script',cursive;font-size:25px;white-space:pre-line;line-height:1.5;min-height:110px}
+.cbtns{display:flex;gap:80px}
+.cb{width:70px;height:70px;border-radius:50%;border:none;font-size:28px;color:#fff;cursor:pointer}
+.dec{background:#e53935}.acc{background:#43a047;animation:beat 1s infinite}
+.ov.crack{background:rgba(255,255,255,.04);justify-content:flex-end;padding-bottom:12vh}
+.ov.crack svg{position:absolute;inset:0}
+.crk{position:relative;background:rgba(0,0,0,.75);padding:12px 20px;border-radius:14px;font-weight:600}
+.ov.battery{background:#000;padding:0}
+.crt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;background:#151515}
+.ov.off .crt{animation:crtoff .7s forwards}
+.batt{width:90px;height:44px;border:4px solid #fff;border-radius:8px;position:relative;padding:4px}
+.batt::after{content:'';position:absolute;right:-12px;top:11px;width:8px;height:14px;background:#fff;border-radius:0 3px 3px 0}
+.batt i{display:block;width:8%;height:100%;background:#ff1744;animation:blink .5s infinite}
+.bt{color:#ff1744;font-size:22px;font-weight:700}.bs{opacity:.7}
+.back{font-size:28px;font-weight:600;margin-bottom:12px}
+.ov.caption{background:transparent;pointer-events:none;justify-content:flex-end;padding-bottom:20vh}
+.cap{font-family:'Dancing Script',cursive;font-size:28px;color:#fff;text-shadow:0 2px 10px #ff4d8d;animation:popin .6s}
+.ov.secret{background:rgba(0,0,0,.65)}
+.sec{background:#fff;color:#c2185b;padding:28px;border-radius:20px;font-family:'Dancing Script',cursive;font-size:28px;animation:popin .4s;max-width:85vw}
+/* roast overlays */
+.ov.hack{background:#000;align-items:flex-start;justify-content:flex-start;padding:24px 18px;overflow-y:auto}
+.term{font-family:'Courier New',monospace;color:#00e676;font-size:14px;text-align:left;line-height:1.7;width:100%}
+.boom{font-family:'Courier New',monospace;font-size:24px;color:#ff1744;font-weight:700;margin-top:16px;animation:blink .4s infinite}
+.ov.redflash{animation:rf .3s 5}
+.ov.relief{background:#000}
+.ov.police{background:#0d1b3e;animation:sir .5s infinite}
+.ptitle{font-family:'Bangers',cursive;font-size:36px;letter-spacing:1px;margin-bottom:14px}
+.pbox{background:#fff;color:#000;border:3px solid #000;border-radius:12px;padding:16px;max-width:360px;width:100%;text-align:left;font-size:14px;white-space:pre-line;min-height:170px}
+.cd{font-family:'Bangers',cursive;font-size:70px;color:#ff1744;text-shadow:3px 3px 0 #fff;margin-top:12px;min-height:80px}
+
+@keyframes float{50%{transform:translateY(-14px)}}
+@keyframes wiggle{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@keyframes pulse{50%{transform:scale(1.06);opacity:.75}}
+@keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.2)}60%{transform:scale(.95)}}
+@keyframes popin{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{50%{opacity:.25}}
+@keyframes shk{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+@keyframes ringp{0%{box-shadow:0 0 0 0 rgba(255,77,141,.7)}100%{box-shadow:0 0 0 45px rgba(255,77,141,0)}}
+@keyframes crtoff{0%{transform:scale(1);filter:brightness(1)}60%{transform:scale(1,.004);filter:brightness(8)}100%{transform:scale(0,.004);filter:brightness(8)}}
+@keyframes glitch{0%{transform:translate(-50%,-50%) translate(3px,-2px)}50%{transform:translate(-50%,-50%) translate(-4px,3px)}100%{transform:translate(-50%,-50%) translate(2px,1px)}}
+@keyframes rf{50%{background:#b71c1c}}
+@keyframes sir{0%,100%{background:#0d1b3e}50%{background:#4a0b0b}}
+@keyframes slam{to{transform:rotate(-15deg) scale(1);opacity:.9}}
+</style>
+</head>
+<body class="home">
+
+<canvas id="fx"></canvas>
+<div id="page"></div>
+
+<div id="stage">
+  <div class="top" id="topText"></div>
+  <div class="gift" id="gift">
+    <div class="lid"><div class="bow"><span class="loop l"></span><span class="loop r"></span><span class="knot"></span></div></div>
+    <div class="box"><span class="qm">???</span></div>
+  </div>
+  <p class="hint" id="hint"></p>
+</div>
+
+<div class="card" id="card"></div>
+<div class="ov" id="ov"></div>
+
+<script>
+/* =========================================================
+   LINK DATA
+   ========================================================= */
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec = s => { s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return JSON.parse(decodeURIComponent(escape(atob(s)))); };
+const BASE = location.href.split(/[?#]/)[0];
+const Q = new URLSearchParams(location.search);
+let MODE='make', D=null;
+try{
+  if(Q.get('g')){ D=dec(Q.get('g')); MODE='gift'; }
+  else if(Q.get('b')){ D=dec(Q.get('b')); MODE='boy'; }
+}catch(e){ MODE='make'; D=null; }
+
+const TYPE   = D && D.t==='R' ? 'R' : 'L';
+const N_RAW  = D ? String(D.n||'').slice(0,20) : '';
+const ME_RAW = D ? String(D.m||'').slice(0,20) : '';
+const N = esc(N_RAW), ME = esc(ME_RAW);
+const SINCE = D && /^\d{4}-\d{2}-\d{2}$/.test(D.s||'') ? D.s : '';
+const ID = D && /^[\w-]{6,64}$/.test(D.id||'') ? D.id : '';
+const NTFY = 'https://ntfy.sh/';
+function send(msg){ if(!ID) return; fetch(NTFY+ID,{method:'POST',body:msg}).catch(()=>{}); }
+
+const $ = id => document.getElementById(id);
+const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+
+/* =========================================================
+   SOUND
+   ========================================================= */
+let AC=null;
+function snd(f,d=.15,type='sine',v=.12,when=0){
+  if(!AC) return;
+  try{
+    const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime+when;
+    o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d);
+  }catch(e){}
+}
+const chime = () => [523,659,784,1046].forEach((f,i)=>snd(f,.45,'sine',.1,i*.09));
+const tada  = () => [523,659,784,1046].forEach((f,i)=>snd(f,.4,'square',.06,i*.09));
+const pop   = () => snd(450+Math.random()*500,.08,'triangle',.08);
+const ring  = () => { snd(880,.3,'sine',.12); snd(660,.3,'sine',.12,.35); snd(880,.3,'sine',.12,.7); };
+const trombone = () => [392,370,349,330].forEach((f,i)=>snd(f,i<3?.42:1.1,'sawtooth',.07,i*.45));
+function siren(){ let hi=false; return setInterval(()=>{ snd(hi?1000:700,.38,'sawtooth',.06); hi=!hi; },400); }
+function noise(len,vol){
+  if(!AC) return;
+  try{
+    const b=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+    const s=AC.createBufferSource(), g=AC.createGain(); g.gain.value=vol;
+    s.buffer=b; s.connect(g).connect(AC.destination); s.start();
+  }catch(e){}
+}
+const crash = () => noise(.7,.35);
+function fart(){
+  if(!AC) return;
+  try{
+    const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain(), fl=AC.createBiquadFilter();
+    o.type='sawtooth'; o.frequency.setValueAtTime(110,t);
+    for(let i=0;i<14;i++) o.frequency.setValueAtTime(60+Math.random()*70,t+i*.05);
+    fl.type='lowpass'; fl.frequency.value=450;
+    g.gain.setValueAtTime(.35,t); g.gain.exponentialRampToValueAtTime(.001,t+.75);
+    o.connect(fl).connect(g).connect(AC.destination); o.start(t); o.stop(t+.75);
+  }catch(e){}
+}
+
+/* =========================================================
+   PARTICLES
+   ========================================================= */
+const cv=$('fx'), ctx=cv.getContext('2d');
+function rs(){ cv.width=innerWidth; cv.height=innerHeight; }
+rs(); addEventListener('resize',rs);
+const EM_L=['💖','💕','💗','❤️','🌸','✨','💘'];
+const EM_R=['😂','🤣','🤡','💩','🔥','😜','🖕','💀'];
+const EM_H=['💖','😂','🎁','✨','🤡','💕'];
+let SPR=[];
+function setEmojis(list){
+  SPR=list.map(e=>{ const c=document.createElement('canvas'); c.width=c.height=64;
+    const x=c.getContext('2d'); x.font='48px serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(e,32,36); return c; });
+}
+const P=[]; let dots=null;
+function add(x,y,vx,vy,s,g){ if(P.length>150||!SPR.length) return; P.push({x,y,vx,vy,s,g,a:1,img:SPR[Math.random()*SPR.length|0]}); }
+function burst(x,y,n=25){ for(let i=0;i<n;i++){ const a=Math.random()*6.283, sp=2+Math.random()*6; add(x,y,Math.cos(a)*sp,Math.sin(a)*sp-3,16+Math.random()*18,.15); } }
+(function loop(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(Math.random()<.05) add(Math.random()*cv.width,cv.height+20,(Math.random()-.5)*.5,-1-Math.random()*1.2,14+Math.random()*12,0);
+  for(let i=P.length-1;i>=0;i--){
+    const p=P[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=p.g; p.a-=p.g?0.018:0.002;
+    if(p.a<=0||p.y<-60||p.y>cv.height+60){ P.splice(i,1); continue; }
+    ctx.globalAlpha=p.a; ctx.drawImage(p.img,p.x-p.s/2,p.y-p.s/2,p.s,p.s);
+  }
+  ctx.globalAlpha=1;
+  if(dots) for(const d of dots){ d.x+=(d.tx-d.x)*.06; d.y+=(d.ty-d.y)*.06; ctx.drawImage(d.img,d.x-d.s/2,d.y-d.s/2,d.s,d.s); }
+  requestAnimationFrame(loop);
+})();
+function formName(txt){
+  const w=cv.width, h=cv.height, o=document.createElement('canvas'); o.width=w; o.height=h;
+  const x=o.getContext('2d');
+  const fs=Math.max(50,Math.min(170, w/(txt.length*.55+.5)));
+  x.font=`700 ${fs}px 'Dancing Script', cursive`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,w/2,h/2);
+  const data=x.getImageData(0,0,w,h).data, gap=Math.max(4,fs/20|0);
+  let pts=[];
+  for(let y=0;y<h;y+=gap) for(let X=0;X<w;X+=gap) if(data[(y*w+X)*4+3]>128) pts.push([X,y]);
+  if(pts.length>700){ const k=700/pts.length; pts=pts.filter(()=>Math.random()<k); }
+  dots=pts.map(p=>({x:Math.random()*w, y:h+Math.random()*300, tx:p[0], ty:p[1], s:gap*1.8, img:SPR[Math.random()*3|0]}));
+}
+function explodeName(){
+  if(!dots) return;
+  dots.filter((_,i)=>i%5===0).forEach(d=>add(d.x,d.y,(Math.random()-.5)*10,(Math.random()-.5)*10-3,d.s*1.6,.15));
+  dots=null; crash(); buzz(200);
+}
+
+/* =========================================================
+   COPY
+   ========================================================= */
+function copy(v,btn){
+  const old=btn.textContent;
+  const done=()=>{ btn.textContent='Copied ✅'; setTimeout(()=>btn.textContent=old,1500); };
+  const fb=()=>{ const t=document.createElement('textarea'); t.value=v; document.body.appendChild(t); t.select();
+    try{ document.execCommand('copy'); }catch(e){} t.remove(); done(); };
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(v).then(done,fb); else fb();
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-copy]'); if(b) copy(b.dataset.copy,b); });
+
+/* =========================================================
+   HOME PAGE
+   ========================================================= */
+function homePage(){
+  document.body.className='home'; setEmojis(EM_H);
+  $('page').innerHTML=`<div class="panel">
+    <h1>Gift Maker 🎁</h1>
+    <p class="sub">Kiske liye gift banana hai? Chuno 👇</p>
+    <button class="pick l" id="pL"><span class="e">💝</span><span><b>GF ke liye Love Gift</b>
+      <small>Shayari, fake call, scratch card, magic trick, naam dilon se 💕</small></span></button>
+    <button class="pick r" id="pR"><span class="e">😂</span><span><b>Dost ke liye Roast Gift</b>
+      <small>Full gaaliyan, fake police, phone hack, gaali machine 🔥</small></span></button>
+  </div>`;
+  $('pL').onclick=()=>makerPage('L');
+  $('pR').onclick=()=>makerPage('R');
+}
+
+/* =========================================================
+   MAKER PAGE
+   ========================================================= */
+function makerPage(t){
+  const L=t==='L';
+  document.body.className=t; setEmojis(L?EM_L:EM_R);
+  $('page').innerHTML=`<div class="panel">
+    <button class="bk" id="bk">← Wapas</button>
+    <h1>${L?'Love Gift Maker 💝':'Roast Gift Maker 😂'}</h1>
+    <p class="sub">${L?'Apni GF ke liye ek surprise gift banao, 1 minute mein':'Apne gandu dost ki band bajao, 1 minute mein 🔥'}</p>
+    ${L?'':'<div class="warn">⚠️ Isme full gaaliyan hain 🤬 Sirf us dost ko bhejo jo bura na maane 😂</div>'}
+    <form id="mk">
+      <div class="fld"><label>${L?'Tumhara naam 😎':'Tera naam 😎'}</label><input id="fMe" maxlength="20" required placeholder="Jaise: Rahul"></div>
+      <div class="fld"><label>${L?'GF ka naam 💖':'Gandu dost ka naam 🤡'}</label><input id="fN" maxlength="20" required placeholder="${L?'Jaise: Monika':'Jaise: Golu'}"></div>
+      ${L?'<div class="fld"><label>Kab se saath ho? <span class="opt">(optional)</span></label><input id="fS" type="date"></div>':''}
+      <button class="pbtn" type="submit">${L?'Link Banao ✨':'Roast Link Banao 🔥'}</button>
+    </form>
+    <div id="out"></div>
+  </div>`;
+  $('bk').onclick=homePage;
+  $('mk').addEventListener('submit',e=>{
+    e.preventDefault();
+    const n=$('fN').value.trim(), m=$('fMe').value.trim();
+    if(!n||!m) return;
+    const id=(L?'lg_':'rg_')+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,'0')).join('');
+    const d={t,n:n.slice(0,20),m:m.slice(0,20),s:L?($('fS').value||''):'',id};
+    const gl=BASE+'?g='+enc(d), bl=BASE+'?b='+enc(d);
+    const waText=encodeURIComponent(L?`${n}, tumhare liye ek chhota sa surprise hai 🎁💖\n${gl}`:`Oye ${n}, tere liye ek special gift hai 🎁😇\n${gl}`);
+    $('out').innerHTML=`
+      <div class="res"><b>🎁 ${esc(n)} ke liye link</b><small>${L?'Ye link usse bhejo':'Ye usse bhej, kuch mat batana 🤫'}</small>
+        <div class="row"><input readonly value="${esc(gl)}"><button class="mini" data-copy="${esc(gl)}">Copy</button></div>
+        <a class="mini wa" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">📲 WhatsApp par bhejo</a></div>
+      <div class="res"><b>🔐 Sirf tumhare liye link</b><small>Isse save kar lo, kisi ko mat bhejna. Yahan dikhega ki ${esc(n)} ne gift khola ya nahi aur kya jawab diya.</small>
+        <div class="row"><input readonly value="${esc(bl)}"><button class="mini" data-copy="${esc(bl)}">Copy</button></div>
+        <a class="mini" style="margin-top:8px" href="${esc(bl)}" target="_blank" rel="noopener">Abhi kholo 👀</a></div>`;
+    burst(innerWidth/2,innerHeight/2,40);
+    $('out').scrollIntoView({behavior:'smooth'});
+  });
+}
+
+/* =========================================================
+   TRACKER PAGE (jawab dekhne wala)
+   ========================================================= */
+function trackerPage(){
+  const L=TYPE==='L', gl=BASE+'?g='+Q.get('b');
+  $('page').innerHTML=`<div class="panel">
+    <h1>${L?`Hi ${ME} 👋`:`Oye ${ME} 👋`}</h1>
+    <p class="sub">${L?`Ye page sirf tumhare liye hai. Yahan ${N} ka jawab live dikhega.`:`Yahan live dikhega ki ${N} ki band baji ya nahi 😂`}</p>
+    <div class="status" id="stt"></div>
+    <div class="tl" id="tl"></div>
+    <div class="res"><b>🎁 ${N} ka gift link</b><small>Bhejna bhool gaye ho to yahan se copy karo</small>
+      <div class="row"><input readonly value="${esc(gl)}"><button class="mini" data-copy="${esc(gl)}">Copy</button></div></div>
+    <p class="sub" style="margin-top:14px">Ye page har 6 second mein khud check karta hai 🔄<br>
+      Jawab server par lagbhag 12 ghante rehta hai, isliye ye page usi din khol lena. Ek baar dikh gaya to is phone mein save ho jayega.</p>
+  </div>`;
+  const KEY='gstate_'+ID;
+  let st={}; try{ st=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+  let party=false;
+  const fmt=t=>new Date(t*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  function render(){
+    let h;
+    if(st.ans==='yes'){
+      h=L?`<div class="em">💖</div><h2>${N} ne HAAN bola!!</h2><p>Mubarak ho ${ME} 🎉 Ab coupon redeem karne ki taiyaari karo 😉</p>`
+         :`<div class="em">🤝</div><h2>${N} ne maan liya!</h2><p>Tu hi uska best friend hai 😎 Ab party le us bhikhari se!</p>`;
+      if(!party){ party=true; for(let j=0;j<5;j++) setTimeout(()=>burst(Math.random()*innerWidth,Math.random()*innerHeight*.6,25),j*400); }
+    } else if(st.ans==='no'){
+      h=L?`<div class="em">💔</div><h2>${N} ne "Nahi" bola</h2><p>Uske jawab ki izzat karo 🙏 Kabhi kabhi waqt sab theek kar deta hai.</p>`
+         :`<div class="em">😂</div><h2>${N} ne "Nahi" bola</h2><p>Jhootha gandu 🤡 Agli chai ka bill usi se bharwana!</p>`;
+    } else if(st.opened){
+      h=L?`<div class="em">👀</div><h2>Gift khul gaya!</h2><p>${N} abhi surprise dekh rahi hai... jawab ka intezaar karo ⏳</p>`
+         :`<div class="em">👀</div><h2>Gift khul gaya!</h2><p>Gandu ki band abhi baj rahi hai... 🥁</p>`;
+    } else {
+      h=L?`<div class="em">⏳</div><h2>Intezaar...</h2><p>${N} ne abhi tak gift nahi khola</p>`
+         :`<div class="em">⏳</div><h2>Intezaar...</h2><p>${N} ne abhi tak gift nahi khola. So raha hoga chutiya 😴</p>`;
+    }
+    $('stt').innerHTML=h;
+    let t='';
+    if(st.opened) t+=`🎁 Gift khola: ${fmt(st.opened)}<br>`;
+    if(st.ans) t+=`${st.ans==='yes'?(L?'💖':'🤝'):(L?'💔':'😂')} Jawab diya: ${fmt(st.at)}`;
+    $('tl').innerHTML=t;
+  }
+  async function poll(){
+    if(!ID) return;
+    try{
+      const r=await fetch(`${NTFY}${ID}/json?poll=1&since=all`);
+      (await r.text()).trim().split('\n').forEach(l=>{
+        let e; try{ e=JSON.parse(l); }catch(x){ return; }
+        if(!e || e.event!=='message' || !e.message) return;
+        const code=e.message.split('|')[0];
+        if(code==='open' && !st.opened) st.opened=e.time;
+        if((code==='yes'||code==='no') && (!st.at || e.time>=st.at)){ st.ans=code; st.at=e.time; }
+      });
+      try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){}
+      render();
+    }catch(e){}
+  }
+  render(); poll(); setInterval(poll,6000);
+}
+
+/* =========================================================
+   GIFT HELPERS
+   ========================================================= */
+const card=$('card'), ov=$('ov');
+let ready=false, step=0, typer=null, tap=null, ovTap=null, answered=false, camStream=null, CARDS=[];
+
+function swap(theme, html, after){
+  card.classList.remove('show');
+  setTimeout(()=>{
+    card.className='card t-'+theme; card.innerHTML=html; card.scrollTop=0; tap=null;
+    requestAnimationFrame(()=>card.classList.add('show'));
+    after && after();
+  },250);
+}
+function type(el,text,cb,sp=28){
+  const ch=[...text]; let i=0; el.textContent='';
+  typer={ finish(){ i=ch.length; el.textContent=text; } };
+  (function t(){
+    if(i>=ch.length){ typer=null; cb&&cb(); return; }
+    el.textContent+=ch[i++];
+    setTimeout(t, ch[i-1]==='\n'?170:sp);
+  })();
+}
+function nextHint(){ const n=card.querySelector('.next'); n&&n.classList.add('on'); ready=true; }
+function showOv(cls,html){ ov.className='ov '+cls; ov.style.background=''; ov.innerHTML=html; ov.style.display='flex'; }
+function hideOv(){ ov.style.display='none'; ov.innerHTML=''; ov.className='ov'; ov.style.background=''; ovTap=null; }
+function stopCam(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } }
+function next(){ stopCam(); step++; CARDS[step] && CARDS[step](); }
+
+/* =========================================================
+   💝 LOVE GIFT
+   ========================================================= */
+const S1 = `Phoolon ne poochha, khushboo kahan se laayein,
+Taaron ne poochha, roshni kahan se churaayein,
+Maine kaha, ek baar unki muskaan dekh lo,
+Phir duniya ki saari khoobsurti bhool jaayein 🌸`;
+const SECRET = `Tum meri favourite notification ho 📱
+Jab bhi aati ho,
+dil ki poori screen jagmaga uthti hai 💕`;
+const S2 = `Tum ho to har din Sunday lagta hai,
+Har chai thodi zyada meethi lagti hai,
+Log kehte hain pyaar mein dil kho jaata hai,
+Mera to tab mila, jab tum mili ho 💕`;
+const FINAL = `Jab se tum aayi ho,
+zindagi ek gift jaisi lagti hai,
+roz kholta hoon, roz naya surprise milta hai.
+
+Na koi deadline, na koi expiry date,
+Ye dil sirf tumhara hai, har din, har waqt ❤️`;
+
+/* 1. Love letter */
+function L1(){
+  swap('letter',`<div class="title">Dear ${N} 💌</div><div class="shayari" id="sh"></div>
+    <div class="next">Tap karo, aage kuch aur hai... 👀</div>`, ()=>type($('sh'),S1,nextHint));
+}
+/* 2. Fake incoming call */
+function L2(){
+  card.classList.remove('show');
+  setTimeout(()=>{
+    showOv('call',`<div><div class="cnm">${ME} 😎</div><div class="csub" id="csub">Incoming call... 📞</div></div>
+      <div class="avatar">💘</div><div class="cmsg" id="cmsg"></div>
+      <div class="cbtns" id="cbt"><button class="cb dec" id="dec">✖</button><button class="cb acc" id="acc">📞</button></div>`);
+    ring(); buzz([500,300,500]);
+    const ri=setInterval(()=>{ ring(); buzz([500,300,500]); },1600);
+    $('dec').onclick=e=>{ e.stopPropagation(); $('csub').textContent='Cut nahi kar sakti 😏 utha lo na!'; ov.classList.add('shake'); setTimeout(()=>ov.classList.remove('shake'),500); };
+    $('acc').onclick=e=>{
+      e.stopPropagation(); clearInterval(ri); buzz(0); $('cbt').remove();
+      let s=0; $('csub').textContent='00:00';
+      const t=setInterval(()=>{ s++; $('csub').textContent='00:'+String(s).padStart(2,'0'); },1000);
+      type($('cmsg'),`Hello ${N_RAW}... 🙈\nKuch nahi, bas itna bolna tha ki\naaj tum bohot pyaari lag rahi ho 💕`,()=>{
+        setTimeout(()=>{ clearInterval(t); $('csub').textContent='Call ended ❤️'; snd(440,.3,'sine',.1);
+          setTimeout(()=>{ hideOv(); next(); },1200); },1500);
+      });
+    };
+  },300);
+}
+/* 3. System crash + screen crack */
+function crackSVG(){
+  const w=innerWidth,h=innerHeight,cx=w*(.3+Math.random()*.4),cy=h*(.3+Math.random()*.3); let p='';
+  for(let i=0;i<13;i++){
+    let a=i/13*6.283+Math.random()*.4, x=cx, y=cy, d=`M${cx|0} ${cy|0}`;
+    for(let j=0;j<6;j++){ const l=30+Math.random()*90; a+=(Math.random()-.5)*.6; x+=Math.cos(a)*l; y+=Math.sin(a)*l; d+=` L${x|0} ${y|0}`; }
+    p+=`<path d="${d}"/>`;
+  }
+  for(let r=1;r<=2;r++){ let d=''; for(let i=0;i<=12;i++){ const a=i/12*6.283, rr=r*35+Math.random()*15; d+=(i?'L':'M')+(cx+Math.cos(a)*rr|0)+' '+(cy+Math.sin(a)*rr|0)+' '; } p+=`<path d="${d}"/>`; }
+  return `<svg width="${w}" height="${h}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.6">${p}</svg>`;
+}
+function L3(){
+  swap('alert',`<div class="title">⚠️ SYSTEM ALERT ⚠️</div><p id="st">Scanning user...</p>
+    <div class="bar"><i id="bar"></i></div><p id="lvl" style="font-weight:700;font-size:18px"></p>`,()=>{
+    document.body.classList.add('alert'); card.classList.add('glitch'); buzz([100,60,100,60,300]);
+    const lv=[["Kuch zyada hi cute detect hua...",30,"30%"],["Overload ho raha hai!!",70,"150% 😳"],["DANGER!! Control se bahar!",100,"999% 🔥"]];
+    lv.forEach((l,i)=>setTimeout(()=>{ snd(440+i*120,.15,'square',.05); $('st').textContent=l[0]; $('bar').style.width=l[1]+'%'; $('lvl').textContent='Cuteness: '+l[2]; },600*(i+1)));
+    setTimeout(()=>{
+      crash(); buzz(600); document.body.classList.add('shake');
+      showOv('crack', crackSVG()+`<div class="crk">Oops! 😱 Tumhari khoobsurti ne screen hi tod di!</div>`);
+      setTimeout(()=>document.body.classList.remove('shake'),500);
+    },2400);
+    setTimeout(()=>{
+      hideOv(); document.body.classList.remove('alert'); card.classList.remove('glitch');
+      swap('relax',`<div class="title">Relax 😌</div><div class="shayari" id="sh" style="min-height:120px"></div>
+        <div class="next">Tap karo, ab ek magic trick 🔮</div>`,
+        ()=>type($('sh'),`Screen bilkul theek hai...\nBas mera phone bhi\ntumhari cuteness\nhandle nahi kar paaya 🙈`,nextHint));
+    },4600);
+  });
+}
+/* 4. Mind reading magic */
+function L4(){
+  const S=["1 se 10 ke beech koi bhi ek number socho 🤔\n(mujhe batana mat!)","Ab us number ko double karo ✌️","Ab usme 10 jod do ➕","Ab jo aaya, uska aadha karo ➗","Ab jo number shuru mein socha tha,\nwo isme se ghata do ➖"];
+  let i=0;
+  swap('mind',`<div class="ball" id="ball">🔮</div><div class="title">Main tumhara mind padh sakta hoon</div>
+    <div class="shayari" id="sh"></div><div class="next on" id="nx">Ho gaya? Tap karo 👆</div>`,()=>{
+    $('sh').textContent=S[0];
+    tap=()=>{
+      i++;
+      if(i<S.length){ $('sh').textContent=S[i]; return; }
+      tap=()=>{}; $('nx').style.opacity=0;
+      $('sh').textContent='Ruko... tumhara dimaag padh raha hoon 🔮'; $('ball').classList.add('spin');
+      setTimeout(()=>{
+        $('ball').classList.remove('spin'); chime(); buzz(150);
+        const r=card.getBoundingClientRect(); burst(r.left+r.width/2,r.top+60,30);
+        type($('sh'),`Tumhare paas 5 bacha hai na? 😎\n\nAur ye bhi pata hai ki\nabhi tum muskura rahi ho 😏`,()=>{
+          tap=null; $('nx').style.opacity=''; $('nx').textContent='Tap karo, ek lottery lagi hai 🎟️'; nextHint();
+        });
+      },1800);
+    };
+  });
+}
+/* 5. Scratch card */
+function L5(){
+  swap('scratch',`<div class="title">Lucky Scratch Card ✨</div>
+    <div class="scratch" id="sc"><span>${SECRET}</span><canvas id="scv"></canvas></div>
+    <div class="next">Tap karo, ab game time 🎮</div>`,()=>{
+    const box=$('sc'), c=$('scv'), x=c.getContext('2d');
+    c.width=box.offsetWidth; c.height=box.offsetHeight;
+    const g=x.createLinearGradient(0,0,c.width,c.height);
+    g.addColorStop(0,'#ffca28'); g.addColorStop(.5,'#fff59d'); g.addColorStop(1,'#ffa000');
+    x.fillStyle=g; x.fillRect(0,0,c.width,c.height);
+    x.fillStyle='#8d6e00'; x.font='600 18px Poppins,sans-serif'; x.textAlign='center';
+    x.fillText('Scratch ✨',c.width/2,c.height/2+6);
+    x.globalCompositeOperation='destination-out';
+    let down=false, done=false, moves=0;
+    function check(){
+      if(done) return;
+      const d=x.getImageData(0,0,c.width,c.height).data; let cl=0,tot=0;
+      for(let i=3;i<d.length;i+=64){ tot++; if(d[i]===0) cl++; }
+      if(cl/tot>.45){ done=true; c.style.opacity=0; chime(); buzz(80);
+        const r=box.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,30);
+        setTimeout(()=>c.remove(),500); nextHint(); }
+    }
+    c.addEventListener('pointerdown',e=>{ down=true; e.stopPropagation(); });
+    c.addEventListener('pointermove',e=>{
+      if(!down||done) return;
+      const r=c.getBoundingClientRect(); x.beginPath(); x.arc(e.clientX-r.left,e.clientY-r.top,22,0,6.283); x.fill();
+      if(++moves%12===0) check();
+    });
+    addEventListener('pointerup',()=>{ if(down){ down=false; check(); } });
+    c.addEventListener('click',e=>e.stopPropagation());
+  });
+}
+/* 6. Heart catch game */
+function L6(){
+  swap('game',`<div class="title">Dil Pakdo! 🎯</div>
+    <div class="count" id="cnt">5 dil pakdo aur secret kholo: 0 / 5</div>
+    <div class="play" id="play"></div><div class="next">Tap karo... ⚡</div>`,()=>{
+    const play=$('play'), hs=['💖','💘','💝','💗','💓']; let got=0;
+    function spawn(){
+      const h=document.createElement('div'); h.className='hb'; h.textContent=hs[got];
+      h.style.left=Math.random()*(play.clientWidth-50)+'px'; h.style.top=Math.random()*(play.clientHeight-50)+'px';
+      h.addEventListener('pointerdown',e=>{
+        e.stopPropagation(); burst(e.clientX,e.clientY,15); pop(); buzz(30); h.remove(); got++;
+        $('cnt').textContent=`5 dil pakdo aur secret kholo: ${got} / 5`;
+        if(got<5) spawn();
+        else{ chime(); $('cnt').textContent='Wah! Sab pakad liye 🏆';
+          play.style.height='auto'; play.style.padding='14px';
+          play.innerHTML='<div class="shayari" id="sh"></div>'; type($('sh'),S2,nextHint); }
+      });
+      play.appendChild(h);
+    }
+    setTimeout(spawn,300);
+  });
+}
+/* 7. Fake battery dead */
+function L7(){
+  card.classList.remove('show');
+  setTimeout(()=>{
+    showOv('battery',`<div class="crt"><div class="batt"><i></i></div><div class="bt">⚠️ Battery 1%</div><div class="bs">Phone band ho raha hai...</div></div>`);
+    [0,.4,.8].forEach(t=>snd(300,.2,'square',.06,t)); buzz([200,100,200]);
+    setTimeout(()=>{ ov.classList.add('off'); snd(1200,.4,'sine',.08); },2200);
+    setTimeout(()=>{
+      ov.classList.remove('off'); ov.style.background='#000';
+      ov.innerHTML=`<div class="back">Ghabra gayi? 😜</div><div class="shayari" id="bsh"></div><div class="next" id="bnx">Tap karo 💖</div>`;
+      setTimeout(()=>type($('bsh'),`Phone nahi...\nmera dil band hota hai\njab tum mujhse baat nahi karti 🥺\n\nTum ho to hamesha full charge ⚡💖`,()=>{
+        $('bnx').classList.add('on'); ovTap=()=>{ hideOv(); next(); };
+      }),700);
+    },4200);
+  },300);
+}
+/* 8. Question */
+function L8(){
+  swap('ask',`<div class="title">${N}, ek sawaal... 🥺</div>
+    <div class="shayari" style="min-height:auto;color:#6a1b4d">Kya tum hamesha mere saath rahogi?</div>
+    <div class="btns"><button class="btn yes" id="yes">Haan ❤️</button><button class="btn no" id="no">Nahi 🙁</button></div>`,()=>{
+    $('yes').addEventListener('click',e=>{
+      e.stopPropagation(); if(answered) return; answered=true;
+      send(`yes|💖 ${N_RAW} ne HAAN bola!`); step=8; L9();
+    });
+    $('no').addEventListener('click',e=>{
+      e.stopPropagation(); if(answered) return; answered=true;
+      send(`no|💔 ${N_RAW} ne Nahi bola`); lNoEnd();
+    });
+  });
+}
+function lNoEnd(){
+  swap('ask',`<div class="big" style="animation:none">🌸</div>
+    <div class="title">Koi baat nahi, ${N} 🙂</div>
+    <div class="shayari" style="min-height:auto;color:#6a1b4d">Tumhara jawab ${ME} tak pahunch gaya 💌
+
+Tumhari khushi sabse pehle hai,
+aur ye gift hamesha tumhara rahega 🎁</div>
+    <button class="btn no" id="rp" style="margin-top:14px">Phir se dekho 🔁</button>`,()=>{
+    $('rp').addEventListener('click',e=>{ e.stopPropagation(); location.reload(); });
+  });
+}
+/* 9. Grand finale */
+function L9(){
+  chime(); buzz([80,40,80]); card.classList.remove('show'); document.body.classList.add('final');
+  const fl = document.fonts ? document.fonts.load("700 100px 'Dancing Script'") : Promise.resolve();
+  setTimeout(()=>{
+    fl.catch(()=>{}).finally(()=>{
+      formName(N_RAW);
+      setTimeout(()=>showOv('caption',`<div class="cap">Ye naam mere dil pe likha hai ✍️💖</div>`),1500);
+      setTimeout(()=>{ hideOv(); explodeName(); chime(); lFinal(); },4500);
+    });
+  },400);
+}
+function lFinal(){
+  swap('final',`<div class="big" id="bigH">💖</div>
+    <div class="title">I Love You, ${N}!</div>
+    <div class="lang" id="lang">I Love You</div>
+    <div class="shayari" id="sh"></div>
+    ${SINCE?`<div class="since">Hum saath hain ⏳<div id="since"></div></div>`:''}
+    <div class="coupon"><b>🎟️ LOVE COUPONS • VALID FOREVER</b>
+      <div class="cp">🤗 Unlimited Jhappiyan</div><div class="cp">🍕 1 Surprise Date</div><div class="cp">🌟 Ek Wish, jo bhi bolo</div>
+      <div class="code">LOVE-4EVER</div><small>Screenshot lo aur mujhse redeem karo 😉</small></div>
+    <p class="sign">— ${ME}</p>
+    <div class="tiny">psst... upar wale dil ko 2 second dabake rakho 🤫</div>
+    <button class="btn yes" id="rp" style="margin-top:14px">Phir se dekho 🔁</button>`,()=>{
+    type($('sh'),FINAL);
+    const LG=["I Love You","Main tumse pyaar karta hoon","Te Amo","Je t'aime","Saranghae","Aishiteru","Ti Amo","Ich liebe dich"]; let i=0;
+    setInterval(()=>{ const el=$('lang'); if(!el) return; el.style.opacity=0; setTimeout(()=>{ el.textContent=LG[++i%LG.length]; el.style.opacity=1; },300); },1700);
+    if(SINCE){
+      const upd=()=>{ const ms=Math.max(0,Date.now()-new Date(SINCE).getTime());
+        const d=Math.floor(ms/864e5), h=Math.floor(ms/36e5)%24, m=Math.floor(ms/6e4)%60, s=Math.floor(ms/1e3)%60;
+        const el=$('since'); if(el) el.textContent=`${d} din ${h} ghante ${m} min ${s} sec ❤️`; };
+      upd(); setInterval(upd,1000);
+    }
+    for(let j=0;j<6;j++) setTimeout(()=>burst(Math.random()*innerWidth,Math.random()*innerHeight*.6,25),j*400);
+    const bh=$('bigH'); let lp;
+    bh.addEventListener('pointerdown',e=>{ e.stopPropagation(); lp=setTimeout(()=>{
+      chime(); buzz([100,50,100,50,300]); burst(e.clientX,e.clientY,40);
+      showOv('secret',`<div class="sec">🤫 Secret mil gaya!<br><br>Tum meri sabse pyaari aadat ho,<br>aur ye aadat kabhi nahi chhootegi 💞<br><br><small style="font-family:Poppins;font-size:12px">tap karke band karo</small></div>`);
+      ovTap=hideOv;
+    },800); });
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>bh.addEventListener(ev,()=>clearTimeout(lp)));
+    bh.addEventListener('contextmenu',e=>e.preventDefault());
+    $('rp').addEventListener('click',e=>{ e.stopPropagation(); location.reload(); });
+  });
+}
+
+/* =========================================================
+   😂 ROAST GIFT
+   ========================================================= */
+/* 1. Fake lottery */
+function R1(){
+  swap('lotto',`<div class="title">🎉 CONGRATULATIONS 🎉</div>
+    <p>${N} ji, aapne jeete hain</p>
+    <div class="amt" id="amt">₹0</div>
+    <button class="btn blk" id="claim">💰 Paisa Claim Karo</button>`,()=>{
+    tada();
+    const t0=performance.now();
+    (function up(t){ const k=Math.min(1,(t-t0)/1200); $('amt').textContent='₹'+Math.floor(1000000*k).toLocaleString('en-IN'); if(k<1) requestAnimationFrame(up); })(t0);
+    $('claim').addEventListener('click',e=>{
+      e.stopPropagation(); const b=$('claim'); if(b.disabled) return; b.disabled=true;
+      b.textContent='⏳ Bank se baat ho rahi hai...';
+      setTimeout(()=>{
+        trombone(); buzz([300,100,300]);
+        swap('reject',`<div class="title">❌ CLAIM REJECTED, BHOSDIKE ❌</div><div class="shayari" id="sh" style="text-align:left;font-size:19px"></div>
+          <div class="next">Tap kar aage, bhikhari 👉</div>`,
+          ()=>type($('sh'),`Reason 1: Tujh jaise chutiye ko ₹10 lakh diye to tu 9 lakh ki Maggi aur 1 lakh ka recharge karwa dega 🤡
+
+Reason 2: Bank manager ne tera PAN card dekha aur bola "ye madarchod to pichla ₹500 bhi nahi lautaya" 😂
+
+Reason 3: Paise ki zaroorat tujhe nahi, tere lavde jaise dimaag ko hai 🧠`,nextHint));
+      },1500);
+    });
+  });
+}
+/* 2. Roast shayari */
+function R2(){
+  swap('paper',`<div class="title">Tere liye shayari, gandu ✍️</div><div class="shayari" id="sh"></div>
+    <div class="next">Tap kar, abhi to shuru hua hai 😈</div>`,
+    ()=>type($('sh'),`Phoolon mein gulab,
+mithai mein jalebi,
+phone mein iPhone...
+aur chutiyon mein?
+Tu bhai, tu! 🏆😂
+
+Log kehte hain har insaan mein
+kuch na kuch khaas hota hai...
+Tujhme? Behenchod sirf tatti hai 💩
+
+Bhagwan ne tujhe banaya badi fursat se,
+bas dimaag daalna bhool gaya, gandu 🧠❌`,()=>{ fart(); buzz(200); nextHint(); }));
+}
+/* 3. Fake phone hack */
+function R3(){
+  card.classList.remove('show');
+  setTimeout(()=>{
+    showOv('hack',`<div class="term" id="term"></div>`);
+    const LN=[
+      `> ${N_RAW} ka phone hack ho raha hai... 💻`,
+      `> Password mila: '${N_RAW}123' 🤦 Itna bada chutiya kaun hota hai, behenchod?`,
+      `> Gallery: 1,247 selfies... sab mein same chutiya pout 😗🤳`,
+      `> Search history: 'gora hone ka gharelu nuskha' (99 baar) 😭`,
+      `> Search: 'crush ne seen kiya reply kyun nahi' (kyunki tu gandu hai) 💀`,
+      `> YouTube: 'How to talk to girls' 7 baar dekha, phir bhi single, lodu 🤡`,
+      `> Bank balance: ₹37.50 (bhikhari saala) 💸`
+    ];
+    let i=0;
+    function nl(){
+      if(i>=LN.length){ upload(); return; }
+      const d=document.createElement('div'); $('term').appendChild(d);
+      snd(900,.04,'square',.04);
+      type(d,LN[i++],()=>setTimeout(nl,350),14);
+    }
+    function upload(){
+      const d=document.createElement('div'); d.style.color='#ffd600'; $('term').appendChild(d);
+      let p=0;
+      const iv=setInterval(()=>{
+        p+=4; d.textContent=`> Sab kuch FAMILY WHATSAPP GROUP pe upload ho raha hai (Papa ko personally bhi): ${Math.min(p,100)}%`;
+        snd(600+p*4,.04,'square',.03);
+        if(p>=100){
+          clearInterval(iv); buzz([400,100,400,100,600]); snd(200,.8,'sawtooth',.12);
+          ov.classList.add('redflash');
+          const b=document.createElement('div'); b.className='boom'; b.textContent='✅ UPLOAD COMPLETE 💀'; $('term').appendChild(b);
+          setTimeout(relief,2200);
+        }
+      },70);
+    }
+    function relief(){
+      ov.className='ov relief';
+      ov.innerHTML=`<div class="big">😂</div><div class="shayari" id="rsh"></div><div class="next" id="rnx">Tap kar 👉</div>`;
+      type($('rsh'),`Saans le le bhosdike,\nmazak tha! 🤣\n\nTere phone mein hack karne layak\nkuch hai bhi nahi, gareeb madarchod 😂`,()=>{
+        $('rnx').classList.add('on'); ovTap=()=>{ hideOv(); next(); };
+      });
+    }
+    setTimeout(nl,400);
+  },300);
+}
+/* 4. Chutiyapa test */
+function R4(){
+  let qDone=false;
+  swap('quiz',`<div class="title">CHUTIYAPA TEST 🧠</div>
+    <div class="q">Agar 1 kela ₹5 ka hai,<br>to 3 kele kitne ke?</div>
+    <div class="opts" id="opts">
+      <button class="op" data-a="1">₹15</button><button class="op" data-a="0">₹10</button>
+      <button class="op" data-a="0">Pehle khaunga, phir bataunga 🍌</button><button class="op" data-a="0">Main khud bandar hoon 🐒</button>
+    </div>
+    <div id="qr"></div><div class="next">Tap kar aage, chutiye 👉</div>`,()=>{
+    card.querySelectorAll('.op').forEach(b=>b.addEventListener('click',e=>{
+      e.stopPropagation(); if(qDone) return; qDone=true;
+      const right=b.dataset.a==='1'; b.classList.add(right?'ok':'bad'); pop();
+      $('opts').style.pointerEvents='none';
+      $('qr').innerHTML='<p class="an">Chutiyapa level scan ho raha hai... 🔍</p><div class="bar"><i id="bar"></i></div>';
+      setTimeout(()=>$('bar').style.width='100%',50);
+      setTimeout(()=>{
+        trombone();
+        $('qr').innerHTML='<div class="shayari" id="sh" style="min-height:auto;margin-top:10px;font-size:19px"></div>';
+        type($('sh'),(right?'Sahi jawab! Par calculator chhupa ke rakha tha na, gandu? 😏\n\n':'Galat, chutiye! 🤦 Kela bhi tujhpe hans raha hai 🍌\n\n')+
+          'Tera IQ: 3 🤡\nChutiyapa level: 100% 📈\n\nScientists confused hain ki itne kam IQ mein\ntu saans kaise le raha hai, bhosdike 🫁',nextHint);
+      },1900);
+    }));
+  });
+}
+/* 5. Fake cyber crime notice */
+function R5(){
+  card.classList.remove('show');
+  setTimeout(()=>{
+    showOv('police',`<div class="ptitle">🚨 CYBER CRIME CELL 🚨</div><div class="pbox" id="pb"></div><div class="cd" id="cd"></div>`);
+    const si=siren(); buzz([300,100,300,100,300]);
+    type($('pb'),`NOTICE NO: 420/69
+Naam: ${N_RAW}
+
+Aapke phone se gambhir apraadh pakda gaya hai.
+Aapke khilaaf FIR darj ho chuki hai. ⚖️
+
+Police aapke ghar pahunch rahi hai...`,()=>{
+      let n=5; $('cd').textContent=n;
+      const ci=setInterval(()=>{
+        n--; buzz(150); snd(300,.1,'square',.08);
+        if(n>0){ $('cd').textContent=n; return; }
+        clearInterval(ci); clearInterval(si); $('cd').textContent='🚔💨';
+        setTimeout(()=>{
+          ov.className='ov relief';
+          ov.innerHTML=`<div class="big">🤡</div><div class="shayari" id="rsh"></div><div class="next" id="rnx">Tap kar 👉</div>`;
+          trombone();
+          type($('rsh'),`APRAADH: Itna bada chutiya hona 🤡
+SAZA: Zindagi bhar ${ME_RAW} ko chai pilana ☕
+
+Darr gaya na bhosdike? 😂
+Pant geeli to nahi hui? 💦`,()=>{ $('rnx').classList.add('on'); ovTap=()=>{ hideOv(); next(); }; });
+        },900);
+      },1000);
+    },18);
+  },300);
+}
+/* 6. Gaali machine */
+function R6(){
+  const A=["Certified","Mahan","International","Sarkari","Desi","Premium","Khandani","Olympic-level"];
+  const B=["Chutiya","Gandu","Bhosdika","Lavdu","Tatti","Harami","Chirkut","Lodu"];
+  const C=["of the Year 🏆","Number 1 🥇","ka Baap 👑","since 1999 📅","with extra cheese 🧀","Pro Max 📱","Limited Edition 💎","ka Brand Ambassador 🎤"];
+  let spins=3, busy=false;
+  swap('slot',`<div class="title">🎰 GAALI MACHINE 🎰</div>
+    <p style="font-size:13px">${N} ke liye special gaali bana</p>
+    <div class="reels"><div class="reel" id="r0">???</div><div class="reel" id="r1">???</div><div class="reel" id="r2">???</div></div>
+    <div class="slot-res" id="sr"></div>
+    <button class="btn blk" id="spin">🎰 SPIN KAR (3 baaki)</button>
+    <div class="next">Tap kar aage 👉</div>`,()=>{
+    $('spin').addEventListener('click',e=>{
+      e.stopPropagation(); if(busy||spins<=0) return; busy=true; spins--;
+      $('sr').textContent='';
+      const arr=[A,B,C], res=arr.map(a=>a[Math.random()*a.length|0]);
+      arr.forEach((a,i)=>{
+        const el=$('r'+i);
+        const iv=setInterval(()=>{ el.textContent=a[Math.random()*a.length|0]; snd(500+i*200,.03,'square',.03); },70);
+        setTimeout(()=>{
+          clearInterval(iv); el.textContent=res[i]; pop();
+          if(i===2){
+            busy=false; tada(); buzz(100);
+            $('sr').textContent=`${N_RAW} = ${res.join(' ')}`;
+            const r=card.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,20);
+            if(spins>0) $('spin').textContent=`🎰 PHIR SE SPIN KAR (${spins} baaki)`;
+            else{ $('spin').remove(); setTimeout(()=>{ $('sr').textContent+=`\n\nMachine bhi thak gayi tujhe gaali dete dete 😮‍💨`; nextHint(); },800); }
+          }
+        },700+i*400);
+      });
+    });
+  });
+}
+/* 7. Live aaina (camera) */
+function R7(){
+  swap('mirror',`<div class="title">Duniya ka sabse bada chutiya dekhna hai? 👀</div>
+    <div id="mw"><button class="btn blk" id="show" style="margin-top:10px">Haan dikha 😏</button>
+      <p class="tiny">(Camera permission maangega. Kuch record nahi hota 😉)</p></div>
+    <div class="shayari" id="sh" style="min-height:auto;margin-top:10px"></div>
+    <div class="next">Tap kar aage 👉</div>`,()=>{
+    $('show').addEventListener('click',async e=>{
+      e.stopPropagation(); $('show').disabled=true;
+      try{
+        camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+        $('mw').innerHTML=`<div class="mirror"><video id="vid" autoplay playsinline muted></video><div class="crown">👑</div><div class="mlabel">🤡 LIVE: DUNIYA KA SABSE BADA CHUTIYA</div></div>`;
+        $('vid').srcObject=camStream; trombone(); buzz(200);
+        setTimeout(()=>type($('sh'),`Mil gaya na? 😂\nItna bada chutiya pehli baar dekha?\nAaina bhi sharma gaya, behenchod 🪞`,nextHint),3000);
+      }catch(err){
+        $('mw').innerHTML=''; fart();
+        type($('sh'),`Camera ne bhi teri shakal dekhne se mana kar diya, bhosdike 😂📵\n\nKoi baat nahi, aaina dekh le... wahi dikhega 🪞`,nextHint);
+      }
+    });
+  });
+}
+/* 8. Certificate */
+function R8(){
+  swap('cert',`<div class="title">🏆 CERTIFICATE OF CHUTIYAPA 🏆</div>
+    <p style="font-size:13px">Ye certificate garv ke saath diya jata hai</p>
+    <div class="cname">${N}</div>
+    <div class="awards">
+      🥇 Duniya ka No. 1 Chutiya (lagatar 10 saal se)<br>
+      🥇 "Bas 5 min mein aaya" bolke ghar se nikla bhi nahi, gandu<br>
+      🥇 Party mein sabse pehle khaana, bill ke time bathroom 🚽<br>
+      🥇 Behenchod-level bakchodi mein Gold Medal<br>
+      🥇 Professional Bhosdika (Lifetime Achievement)
+    </div>
+    <div class="sig">— ${ME}<br><small style="font-size:12px">(Chief Guest &amp; Tera Baap... matlab Best Friend 😎)</small></div>
+    <div class="stamp">CERTIFIED CHUTIYA 🤡</div>
+    <div class="next">Tap kar, ek last sawaal 👉</div>`,()=>{
+    setTimeout(()=>{ snd(70,.35,'square',.25); buzz(250);
+      const r=card.getBoundingClientRect(); burst(r.right-60,r.bottom-80,25); },1300);
+    setTimeout(nextHint,1700);
+  });
+}
+/* 9. Question */
+function R9(){
+  swap('paper',`<div class="title">Sach bata behenchod... 🤨</div>
+    <div class="shayari" style="min-height:auto">Main tera best friend hoon na?</div>
+    <div class="btns"><button class="btn yes" id="yes">Haan 🤝</button><button class="btn no" id="no">Nahi 🙄</button></div>`,()=>{
+    $('yes').addEventListener('click',e=>{
+      e.stopPropagation(); if(answered) return; answered=true;
+      send(`yes|🤝 ${N_RAW} ne maana: tu uska best friend hai!`); tada(); rFinale();
+    });
+    $('no').addEventListener('click',e=>{
+      e.stopPropagation(); if(answered) return; answered=true;
+      send(`no|😂 ${N_RAW} ne Nahi bola (jhootha gandu)`); fart();
+      step=8;
+      swap('reject',`<div class="title">JHOOTH MAT BOL MADARCHOD! 😂</div>
+        <div class="shayari" id="sh"></div><div class="next">Tap kar 👉</div>`,
+        ()=>type($('sh'),`Tere jaise gandu ko
+mere alawa koi jhelega bhi nahi 🤡
+
+Tera WhatsApp "last seen" bhi
+sirf main check karta hoon, chutiye 😂
+
+Chal maaf kiya... aage dekh 👀`,nextHint));
+    });
+  });
+}
+/* 10. Emotional finale */
+function rFinale(){
+  step=99; document.body.classList.add('final'); buzz([80,40,80]);
+  swap('rfinal',`<div class="big">🫂</div>
+    <div class="title">Ek baat sun, ${N}...</div>
+    <div class="shayari" id="sh"></div>
+    <div class="coupon"><b>🎟️ DOSTI COUPON • LIFETIME VALID</b><br>
+      ☕ 1 Free Chai (bill tu dega, bhikhari 😂)<br>🍕 1 Party (wo bhi tu dega)<br>🤝 Unlimited saath (ye main dunga)</div>
+    <p class="sig">— Tera harami dost, ${ME}</p>
+    <button class="btn blk" id="rp" style="margin-top:14px">Phir se dekh 🔁</button>`,()=>{
+    type($('sh'),`Gaali deta hoon kyunki tu apna hai,
+gairon ko to "aap" bolta hoon 😌
+
+Tu chutiya hai, gandu hai, bhosdika hai...
+par mera hai 🤝
+
+Duniya saath chhod de,
+par raat ke 3 baje phone uthane wala
+ek hi madarchod hai... tu ❤️`);
+    for(let j=0;j<6;j++) setTimeout(()=>burst(Math.random()*innerWidth,Math.random()*innerHeight*.6,25),j*400);
+    $('rp').addEventListener('click',e=>{ e.stopPropagation(); location.reload(); });
+  });
+}
+
+/* =========================================================
+   EVENTS
+   ========================================================= */
+$('gift').addEventListener('click',()=>{
+  const g=$('gift'); if(g.classList.contains('open')) return;
+  try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  send(`open|🎁 ${N_RAW} ne gift khol liya!`);
+  g.classList.add('open'); $('hint').style.opacity=0; $('topText').style.opacity=0; buzz(60);
+  if(TYPE==='L') chime();
+  const r=g.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,45);
+  setTimeout(()=>CARDS[0](),650); setTimeout(()=>$('stage').style.display='none',900);
+});
+card.addEventListener('click',e=>{
+  if(typer){ typer.finish(); return; }
+  if(e.target.closest('button,a')) return;
+  burst(e.clientX,e.clientY,8); pop();
+  if(tap){ tap(); return; }
+  if(!ready) return;
+  ready=false; next();
+});
+ov.addEventListener('click',()=>{
+  if(typer){ typer.finish(); return; }
+  ovTap && ovTap();
+});
+
+/* =========================================================
+   START
+   ========================================================= */
+if(MODE==='gift' && N_RAW && ME_RAW){
+  document.body.className=TYPE;
+  if(TYPE==='L'){
+    setEmojis(EM_L); CARDS=[L1,L2,L3,L4,L5,L6,L7,L8,L9];
+    document.title=`Sirf ${N_RAW} ke liye 🎁`;
+    $('topText').textContent=`Sirf ${N_RAW} ke liye... 💝`;
+    $('hint').innerHTML='Tap karke kholo 🎀<br>(sound ON rakhna 🔊)';
+  } else {
+    setEmojis(EM_R); CARDS=[R1,R2,R3,R4,R5,R6,R7,R8,R9,rFinale];
+    document.title=`${N_RAW} ke liye gift 🎁`;
+    $('topText').textContent=`OYE ${N_RAW.toUpperCase()}! TERE LIYE GIFT 🎁`;
+    $('hint').innerHTML='Khol ke dekh bhosdike, darr mat 😏<br>(bomb nahi hai... shayad 💣)<br>🔊 sound ON rakh';
+  }
+  $('stage').style.display='flex';
+} else if(MODE==='boy' && N_RAW && ME_RAW){
+  document.body.className=TYPE; setEmojis(TYPE==='L'?EM_L:EM_R);
+  document.title='Jawab ka intezaar 💌';
+  trackerPage();
+} else {
+  document.title='Gift Maker 🎁';
+  homePage();
+}
+</script>
+</body>
+</html>
