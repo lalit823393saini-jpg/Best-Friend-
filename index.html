@@ -240,6 +240,20 @@ body.shake{animation:shk .5s}
 @keyframes rf{50%{background:#b71c1c}}
 @keyframes sir{0%,100%{background:#0d1b3e}50%{background:#4a0b0b}}
 @keyframes slam{to{transform:rotate(-15deg) scale(1);opacity:.9}}
+.fld textarea{width:100%;padding:12px 14px;border:3px solid #000;border-radius:12px;font-size:14px;font-family:inherit;outline:none;background:#fff;resize:vertical;user-select:text;-webkit-user-select:text}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:10px 6px;border:3px solid #000;border-radius:12px;background:#fff;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;box-shadow:3px 3px 0 #000;transition:transform .1s}
+.seg button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.seg button.on{background:#ffd600}
+.L .seg button.on{background:#e91e63;color:#fff}
+.pmsg{margin-top:14px;border-radius:14px;padding:12px;text-align:left;background:#fff8e1;border:2px solid #000;font-size:14px}
+.L .pmsg{background:#fff0f6;border:2px solid #f48fb1;color:#6a1b4d;font-family:'Dancing Script',cursive;font-size:21px}
+.L .pmsg b{font-family:'Poppins',sans-serif;font-size:12px;display:block;margin-bottom:4px;color:#c2185b}
+.R .pmsg b{display:block;margin-bottom:4px;font-size:12px}
+.pmsg div{white-space:pre-line;min-height:1.4em}
+.progress{position:fixed;left:0;top:0;right:0;height:5px;background:rgba(0,0,0,.15);z-index:50}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd600,#ff4081);transition:width .5s}
+.pvtag{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;background:#000;color:#ffd600;font-size:12px;font-weight:600;padding:6px 12px;border-radius:20px;pointer-events:none}
 </style>
 </head>
 <body class="home">
@@ -262,6 +276,8 @@ body.shake{animation:shk .5s}
 <script>
 /* =========================================================
    LINK DATA
+   t: L = love, R = friend
+   sg: sender m/f, rg: recipient m/f, x: 1 = gaali, 0 = clean, p: personal message
    ========================================================= */
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -280,8 +296,24 @@ const ME_RAW = D ? String(D.m||'').slice(0,20) : '';
 const N = esc(N_RAW), ME = esc(ME_RAW);
 const SINCE = D && /^\d{4}-\d{2}-\d{2}$/.test(D.s||'') ? D.s : '';
 const ID = D && /^[\w-]{6,64}$/.test(D.id||'') ? D.id : '';
+/* old links had no gender or gaali setting: they were always boy to GF, or boy to boy friend with gaali */
+const SG = D && D.sg==='f' ? 'f' : 'm';
+const RG = D && (D.rg==='f'||D.rg==='m') ? D.rg : (TYPE==='L' ? 'f' : 'm');
+const SPICY = TYPE==='R' && !(D && D.x===0);
+const PMSG_RAW = D ? String(D.p||'').slice(0,240) : '';
+const PREVIEW = Q.get('pv')==='1';
+const r = (m,f) => RG==='f' ? f : m;      // words that change with the person who gets the gift
+const s = (m,f) => SG==='f' ? f : m;      // words that change with the person who sends it
+const X = (spicy,clean) => SPICY ? spicy : clean;
+/* the names the friend gift calls you, by gender and by gaali / no gaali */
+const GW = SPICY
+  ? (RG==='f' ? {a:'kamini', b:'chudail', c:'kutti', d:'behenchod', e:'harami', f:'chhipkali'}
+              : {a:'gandu', b:'chutiya', c:'bhosdike', d:'behenchod', e:'madarchod', f:'lodu'})
+  : (RG==='f' ? {a:'pagli', b:'buddhu', c:'nalayak', d:'yaar', e:'shaitaan', f:'aalsi'}
+              : {a:'pagal', b:'buddhu', c:'nalayak', d:'yaar', e:'shaitaan', f:'aalsi'});
+
 const NTFY = 'https://ntfy.sh/';
-function send(msg){ if(!ID) return; fetch(NTFY+ID,{method:'POST',body:msg}).catch(()=>{}); }
+function send(msg){ if(!ID || PREVIEW) return; fetch(NTFY+ID,{method:'POST',body:msg}).catch(()=>{}); }
 
 const $ = id => document.getElementById(id);
 const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
@@ -335,6 +367,7 @@ function rs(){ cv.width=innerWidth; cv.height=innerHeight; }
 rs(); addEventListener('resize',rs);
 const EM_L=['💖','💕','💗','❤️','🌸','✨','💘'];
 const EM_R=['😂','🤣','🤡','💩','🔥','😜','🖕','💀'];
+const EM_RC=['😂','🤣','🤡','😜','🔥','🙈','🎉','💀'];
 const EM_H=['💖','😂','🎁','✨','🤡','💕'];
 let SPR=[];
 function setEmojis(list){
@@ -374,7 +407,7 @@ function explodeName(){
 }
 
 /* =========================================================
-   COPY
+   COPY / SHARE
    ========================================================= */
 function copy(v,btn){
   const old=btn.textContent;
@@ -383,7 +416,10 @@ function copy(v,btn){
     try{ document.execCommand('copy'); }catch(e){} t.remove(); done(); };
   if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(v).then(done,fb); else fb();
 }
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-copy]'); if(b) copy(b.dataset.copy,b); });
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-copy]'); if(b) copy(b.dataset.copy,b);
+  const sh=e.target.closest('[data-share]'); if(sh && navigator.share) navigator.share({text:sh.dataset.share}).catch(()=>{});
+});
 
 /* =========================================================
    HOME PAGE
@@ -392,11 +428,12 @@ function homePage(){
   document.body.className='home'; setEmojis(EM_H);
   $('page').innerHTML=`<div class="panel">
     <h1>Gift Maker 🎁</h1>
-    <p class="sub">Kiske liye gift banana hai? Chuno 👇</p>
-    <button class="pick l" id="pL"><span class="e">💝</span><span><b>GF ke liye Love Gift</b>
+    <p class="sub">Ladka ho ya ladki, kisi ko bhi surprise do. Chuno 👇</p>
+    <button class="pick l" id="pL"><span class="e">💝</span><span><b>Love Gift: GF ya BF ke liye</b>
       <small>Shayari, fake call, scratch card, magic trick, naam dilon se 💕</small></span></button>
-    <button class="pick r" id="pR"><span class="e">😂</span><span><b>Dost ke liye Roast Gift</b>
-      <small>Full gaaliyan, fake police, phone hack, gaali machine 🔥</small></span></button>
+    <button class="pick r" id="pR"><span class="e">😂</span><span><b>Dost ke liye Masti Gift</b>
+      <small>Ladka dost ya ladki dost. Full gaaliyan 🔥 ya bina gaali 😇, tum chuno</small></span></button>
+    <p class="sub" style="margin:14px 0 0">Gift khulte hi tumhe pata chal jayega 👀</p>
   </div>`;
   $('pL').onclick=()=>makerPage('L');
   $('pR').onclick=()=>makerPage('R');
@@ -405,35 +442,67 @@ function homePage(){
 /* =========================================================
    MAKER PAGE
    ========================================================= */
+const seg = (k, opts, on) => `<div class="seg" data-k="${k}">${opts.map(([v,t])=>`<button type="button" data-v="${v}" class="${String(v)===String(on)?'on':''}">${t}</button>`).join('')}</div>`;
 function makerPage(t){
   const L=t==='L';
   document.body.className=t; setEmojis(L?EM_L:EM_R);
+  const st={ sg:'m', rg:L?'f':'m', x:1 }; let rgTouched=false;
   $('page').innerHTML=`<div class="panel">
     <button class="bk" id="bk">← Wapas</button>
-    <h1>${L?'Love Gift Maker 💝':'Roast Gift Maker 😂'}</h1>
-    <p class="sub">${L?'Apni GF ke liye ek surprise gift banao, 1 minute mein':'Apne gandu dost ki band bajao, 1 minute mein 🔥'}</p>
-    ${L?'':'<div class="warn">⚠️ Isme full gaaliyan hain 🤬 Sirf us dost ko bhejo jo bura na maane 😂</div>'}
+    <h1>${L?'Love Gift Maker 💝':'Dost ka Masti Gift 😂'}</h1>
+    <p class="sub" id="msub"></p>
     <form id="mk">
-      <div class="fld"><label>${L?'Tumhara naam 😎':'Tera naam 😎'}</label><input id="fMe" maxlength="20" required placeholder="Jaise: Rahul"></div>
-      <div class="fld"><label>${L?'GF ka naam 💖':'Gandu dost ka naam 🤡'}</label><input id="fN" maxlength="20" required placeholder="${L?'Jaise: Monika':'Jaise: Golu'}"></div>
+      <div class="fld"><label>Tumhara naam 😎</label><input id="fMe" maxlength="20" required placeholder="Jaise: Rahul / Priya"></div>
+      <div class="fld"><label>Tum ho</label>${seg('sg',[['m','👦 Ladka'],['f','👧 Ladki']],'m')}</div>
+      <div class="fld"><label>${L?'Gift kiske liye?':'Dost kaun hai?'}</label>${seg('rg',L?[['f','💁‍♀️ Girlfriend'],['m','🙋‍♂️ Boyfriend']]:[['m','👦 Ladka dost'],['f','👧 Ladki dost']],st.rg)}</div>
+      ${L?'':`<div class="fld"><label>Gaaliyan?</label>${seg('x',[[1,'🔥 Full gaaliyan'],[0,'😇 Bina gaali']],1)}</div><div class="warn" id="warn">⚠️ Isme full gaaliyan hain 🤬 Sirf usko bhejo jo bura na maane 😂</div>`}
+      <div class="fld"><label id="nLbl"></label><input id="fN" maxlength="20" required></div>
       ${L?'<div class="fld"><label>Kab se saath ho? <span class="opt">(optional)</span></label><input id="fS" type="date"></div>':''}
-      <button class="pbtn" type="submit">${L?'Link Banao ✨':'Roast Link Banao 🔥'}</button>
+      <div class="fld"><label>Apna ek personal message <span class="opt">(optional, end mein dikhega)</span></label><textarea id="fP" maxlength="240" rows="3" placeholder="${L?'Jaise: Tum meri life ki best cheez ho ❤️':'Jaise: Tu na hota to college boring hota 😂'}"></textarea></div>
+      <button class="pbtn" type="submit" id="go"></button>
     </form>
     <div id="out"></div>
   </div>`;
+  function refresh(){
+    document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on', String(st[g.dataset.k])===b.dataset.v)));
+    const f=st.rg==='f';
+    $('nLbl').textContent = L ? (f?'Girlfriend ka naam 💖':'Boyfriend ka naam 💙') : (f?'Dost ka naam (ladki) 👧':'Dost ka naam (ladka) 👦');
+    $('fN').placeholder = f ? 'Jaise: Monika' : 'Jaise: Golu';
+    if(L){ $('msub').textContent = `Apne ${f?'GF':'BF'} ke liye ek surprise gift banao, 1 minute mein ✨`; $('go').textContent='Link Banao ✨'; }
+    else {
+      $('msub').textContent = st.x ? 'Apne dost ki band bajao, full gaaliyon ke saath 🔥' : 'Pyaari si bezzati, bina gaali ke. Family-safe masti 😜';
+      $('warn').style.display = st.x ? '' : 'none';
+      setEmojis(st.x ? EM_R : EM_RC);
+      $('go').textContent = st.x ? 'Roast Link Banao 🔥' : 'Masti Link Banao 😜';
+    }
+  }
+  document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
+    const k=b.parentElement.dataset.k, v=k==='x'?+b.dataset.v:b.dataset.v;
+    st[k]=v;
+    if(k==='rg') rgTouched=true;
+    if(k==='sg' && !rgTouched) st.rg = L ? (v==='m'?'f':'m') : v;   // a guess until they pick it themselves
+    refresh(); pop();
+  }));
+  refresh();
   $('bk').onclick=homePage;
   $('mk').addEventListener('submit',e=>{
     e.preventDefault();
-    const n=$('fN').value.trim(), m=$('fMe').value.trim();
+    const n=$('fN').value.trim(), m=$('fMe').value.trim(), p=$('fP').value.trim();
     if(!n||!m) return;
     const id=(L?'lg_':'rg_')+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,'0')).join('');
-    const d={t,n:n.slice(0,20),m:m.slice(0,20),s:L?($('fS').value||''):'',id};
+    const d={t,n:n.slice(0,20),m:m.slice(0,20),s:L?($('fS').value||''):'',id,sg:st.sg,rg:st.rg};
+    if(!L) d.x=st.x;
+    if(p) d.p=p.slice(0,240);
     const gl=BASE+'?g='+enc(d), bl=BASE+'?b='+enc(d);
-    const waText=encodeURIComponent(L?`${n}, tumhare liye ek chhota sa surprise hai 🎁💖\n${gl}`:`Oye ${n}, tere liye ek special gift hai 🎁😇\n${gl}`);
+    const msg = L ? `${n}, tumhare liye ek chhota sa surprise hai 🎁💖\n${gl}` : `Oye ${n}, tere liye ek special gift hai 🎁😇\n${gl}`;
+    const waText=encodeURIComponent(msg);
     $('out').innerHTML=`
-      <div class="res"><b>🎁 ${esc(n)} ke liye link</b><small>${L?'Ye link usse bhejo':'Ye usse bhej, kuch mat batana 🤫'}</small>
+      <div class="res"><b>🎁 ${esc(n)} ke liye link</b><small>${L?'Ye link usse bhejo':'Ye usse bhejo, kuch mat batana 🤫'}</small>
         <div class="row"><input readonly value="${esc(gl)}"><button class="mini" data-copy="${esc(gl)}">Copy</button></div>
-        <a class="mini wa" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">📲 WhatsApp par bhejo</a></div>
+        <a class="mini wa" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">📲 WhatsApp par bhejo</a>
+        ${navigator.share?`<button class="mini" style="margin-top:8px" data-share="${esc(msg)}">📤 Share</button>`:''}
+        <a class="mini" style="margin-top:8px" href="${esc(gl)}&pv=1" target="_blank" rel="noopener">👀 Pehle khud dekho</a>
+        <small style="margin-top:6px">"Pehle khud dekho" sirf preview hai, isse jawab track nahi hota.</small></div>
       <div class="res"><b>🔐 Sirf tumhare liye link</b><small>Isse save kar lo, kisi ko mat bhejna. Yahan dikhega ki ${esc(n)} ne gift khola ya nahi aur kya jawab diya.</small>
         <div class="row"><input readonly value="${esc(bl)}"><button class="mini" data-copy="${esc(bl)}">Copy</button></div>
         <a class="mini" style="margin-top:8px" href="${esc(bl)}" target="_blank" rel="noopener">Abhi kholo 👀</a></div>`;
@@ -465,17 +534,17 @@ function trackerPage(){
     let h;
     if(st.ans==='yes'){
       h=L?`<div class="em">💖</div><h2>${N} ne HAAN bola!!</h2><p>Mubarak ho ${ME} 🎉 Ab coupon redeem karne ki taiyaari karo 😉</p>`
-         :`<div class="em">🤝</div><h2>${N} ne maan liya!</h2><p>Tu hi uska best friend hai 😎 Ab party le us bhikhari se!</p>`;
+         :`<div class="em">🤝</div><h2>${N} ne maan liya!</h2><p>Tu hi ${s('uska','uski')} best friend hai 😎 Ab party le us ${r('bhikhari','bhikharin')} se!</p>`;
       if(!party){ party=true; for(let j=0;j<5;j++) setTimeout(()=>burst(Math.random()*innerWidth,Math.random()*innerHeight*.6,25),j*400); }
     } else if(st.ans==='no'){
       h=L?`<div class="em">💔</div><h2>${N} ne "Nahi" bola</h2><p>Uske jawab ki izzat karo 🙏 Kabhi kabhi waqt sab theek kar deta hai.</p>`
-         :`<div class="em">😂</div><h2>${N} ne "Nahi" bola</h2><p>Jhootha gandu 🤡 Agli chai ka bill usi se bharwana!</p>`;
+         :`<div class="em">😂</div><h2>${N} ne "Nahi" bola</h2><p>${X(r('Jhootha gandu','Jhoothi kamini'),r('Jhootha kahin ka','Jhoothi kahin ki'))} 🤡 Agli chai ka bill usi se bharwana!</p>`;
     } else if(st.opened){
-      h=L?`<div class="em">👀</div><h2>Gift khul gaya!</h2><p>${N} abhi surprise dekh rahi hai... jawab ka intezaar karo ⏳</p>`
-         :`<div class="em">👀</div><h2>Gift khul gaya!</h2><p>Gandu ki band abhi baj rahi hai... 🥁</p>`;
+      h=L?`<div class="em">👀</div><h2>Gift khul gaya!</h2><p>${N} abhi surprise dekh ${r('raha','rahi')} hai... jawab ka intezaar karo ⏳</p>`
+         :`<div class="em">👀</div><h2>Gift khul gaya!</h2><p>${N} ki band abhi baj rahi hai... 🥁</p>`;
     } else {
       h=L?`<div class="em">⏳</div><h2>Intezaar...</h2><p>${N} ne abhi tak gift nahi khola</p>`
-         :`<div class="em">⏳</div><h2>Intezaar...</h2><p>${N} ne abhi tak gift nahi khola. So raha hoga chutiya 😴</p>`;
+         :`<div class="em">⏳</div><h2>Intezaar...</h2><p>${N} ne abhi tak gift nahi khola. So ${r('raha hoga','rahi hogi')}${X(' '+GW.b,'')} 😴</p>`;
     }
     $('stt').innerHTML=h;
     let t='';
@@ -486,8 +555,8 @@ function trackerPage(){
   async function poll(){
     if(!ID) return;
     try{
-      const r=await fetch(`${NTFY}${ID}/json?poll=1&since=all`);
-      (await r.text()).trim().split('\n').forEach(l=>{
+      const res=await fetch(`${NTFY}${ID}/json?poll=1&since=all`);
+      (await res.text()).trim().split('\n').forEach(l=>{
         let e; try{ e=JSON.parse(l); }catch(x){ return; }
         if(!e || e.event!=='message' || !e.message) return;
         const code=e.message.split('|')[0];
@@ -528,25 +597,29 @@ function nextHint(){ const n=card.querySelector('.next'); n&&n.classList.add('on
 function showOv(cls,html){ ov.className='ov '+cls; ov.style.background=''; ov.innerHTML=html; ov.style.display='flex'; }
 function hideOv(){ ov.style.display='none'; ov.innerHTML=''; ov.className='ov'; ov.style.background=''; ovTap=null; }
 function stopCam(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } }
-function next(){ stopCam(); step++; CARDS[step] && CARDS[step](); }
+function next(){ stopCam(); step++; updateProg(); CARDS[step] && CARDS[step](); }
+function updateProg(){ const el=$('prog'); if(!el || !CARDS.length) return; el.style.width=Math.min(100,(step+1)/CARDS.length*100)+'%'; }
+/* the personal message from the sender, typed out at the end */
+function pmsgBlock(){ return PMSG_RAW ? `<div class="pmsg"><b>✉️ ${ME} ka personal message</b><div id="pm"></div></div>` : ''; }
+function typePmsg(){ const el=$('pm'); if(el) setTimeout(()=>type(el,PMSG_RAW,null,34),900); }
 
 /* =========================================================
-   💝 LOVE GIFT
+   💝 LOVE GIFT (GF or BF, from a boy or a girl)
    ========================================================= */
 const S1 = `Phoolon ne poochha, khushboo kahan se laayein,
 Taaron ne poochha, roshni kahan se churaayein,
 Maine kaha, ek baar unki muskaan dekh lo,
 Phir duniya ki saari khoobsurti bhool jaayein 🌸`;
 const SECRET = `Tum meri favourite notification ho 📱
-Jab bhi aati ho,
-dil ki poori screen jagmaga uthti hai 💕`;
+Jab bhi aate ho,
+dil ki poori screen jagmaga uthti hai 💕`.replace('aate ho', r('aate ho','aati ho'));
 const S2 = `Tum ho to har din Sunday lagta hai,
 Har chai thodi zyada meethi lagti hai,
 Log kehte hain pyaar mein dil kho jaata hai,
-Mera to tab mila, jab tum mili ho 💕`;
-const FINAL = `Jab se tum aayi ho,
+Mera to tab mila, jab tum ${r('mile','mili')} ho 💕`;
+const FINAL = `Jab se tum ${r('aaye','aayi')} ho,
 zindagi ek gift jaisi lagti hai,
-roz kholta hoon, roz naya surprise milta hai.
+roz ${s('kholta','kholti')} hoon, roz naya surprise milta hai.
 
 Na koi deadline, na koi expiry date,
 Ye dil sirf tumhara hai, har din, har waqt ❤️`;
@@ -561,16 +634,16 @@ function L2(){
   card.classList.remove('show');
   setTimeout(()=>{
     showOv('call',`<div><div class="cnm">${ME} 😎</div><div class="csub" id="csub">Incoming call... 📞</div></div>
-      <div class="avatar">💘</div><div class="cmsg" id="cmsg"></div>
+      <div class="avatar">${s('💘','💝')}</div><div class="cmsg" id="cmsg"></div>
       <div class="cbtns" id="cbt"><button class="cb dec" id="dec">✖</button><button class="cb acc" id="acc">📞</button></div>`);
     ring(); buzz([500,300,500]);
     const ri=setInterval(()=>{ ring(); buzz([500,300,500]); },1600);
-    $('dec').onclick=e=>{ e.stopPropagation(); $('csub').textContent='Cut nahi kar sakti 😏 utha lo na!'; ov.classList.add('shake'); setTimeout(()=>ov.classList.remove('shake'),500); };
+    $('dec').onclick=e=>{ e.stopPropagation(); $('csub').textContent=`Cut nahi kar ${r('sakte','sakti')} 😏 utha lo na!`; ov.classList.add('shake'); setTimeout(()=>ov.classList.remove('shake'),500); };
     $('acc').onclick=e=>{
       e.stopPropagation(); clearInterval(ri); buzz(0); $('cbt').remove();
-      let s=0; $('csub').textContent='00:00';
-      const t=setInterval(()=>{ s++; $('csub').textContent='00:'+String(s).padStart(2,'0'); },1000);
-      type($('cmsg'),`Hello ${N_RAW}... 🙈\nKuch nahi, bas itna bolna tha ki\naaj tum bohot pyaari lag rahi ho 💕`,()=>{
+      let sec=0; $('csub').textContent='00:00';
+      const t=setInterval(()=>{ sec++; $('csub').textContent='00:'+String(sec).padStart(2,'0'); },1000);
+      type($('cmsg'),`Hello ${N_RAW}... 🙈\nKuch nahi, bas itna bolna tha ki\naaj tum bohot ${r('handsome lag rahe ho','pyaari lag rahi ho')} 💕`,()=>{
         setTimeout(()=>{ clearInterval(t); $('csub').textContent='Call ended ❤️'; snd(440,.3,'sine',.1);
           setTimeout(()=>{ hideOv(); next(); },1200); },1500);
       });
@@ -585,25 +658,26 @@ function crackSVG(){
     for(let j=0;j<6;j++){ const l=30+Math.random()*90; a+=(Math.random()-.5)*.6; x+=Math.cos(a)*l; y+=Math.sin(a)*l; d+=` L${x|0} ${y|0}`; }
     p+=`<path d="${d}"/>`;
   }
-  for(let r=1;r<=2;r++){ let d=''; for(let i=0;i<=12;i++){ const a=i/12*6.283, rr=r*35+Math.random()*15; d+=(i?'L':'M')+(cx+Math.cos(a)*rr|0)+' '+(cy+Math.sin(a)*rr|0)+' '; } p+=`<path d="${d}"/>`; }
+  for(let k=1;k<=2;k++){ let d=''; for(let i=0;i<=12;i++){ const a=i/12*6.283, rr=k*35+Math.random()*15; d+=(i?'L':'M')+(cx+Math.cos(a)*rr|0)+' '+(cy+Math.sin(a)*rr|0)+' '; } p+=`<path d="${d}"/>`; }
   return `<svg width="${w}" height="${h}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.6">${p}</svg>`;
 }
 function L3(){
   swap('alert',`<div class="title">⚠️ SYSTEM ALERT ⚠️</div><p id="st">Scanning user...</p>
     <div class="bar"><i id="bar"></i></div><p id="lvl" style="font-weight:700;font-size:18px"></p>`,()=>{
     document.body.classList.add('alert'); card.classList.add('glitch'); buzz([100,60,100,60,300]);
-    const lv=[["Kuch zyada hi cute detect hua...",30,"30%"],["Overload ho raha hai!!",70,"150% 😳"],["DANGER!! Control se bahar!",100,"999% 🔥"]];
-    lv.forEach((l,i)=>setTimeout(()=>{ snd(440+i*120,.15,'square',.05); $('st').textContent=l[0]; $('bar').style.width=l[1]+'%'; $('lvl').textContent='Cuteness: '+l[2]; },600*(i+1)));
+    const word=r('Handsomeness','Cuteness');
+    const lv=[[`Kuch zyada hi ${r('handsome','cute')} detect hua...`,30,"30%"],["Overload ho raha hai!!",70,"150% 😳"],["DANGER!! Control se bahar!",100,"999% 🔥"]];
+    lv.forEach((l,i)=>setTimeout(()=>{ snd(440+i*120,.15,'square',.05); $('st').textContent=l[0]; $('bar').style.width=l[1]+'%'; $('lvl').textContent=word+': '+l[2]; },600*(i+1)));
     setTimeout(()=>{
       crash(); buzz(600); document.body.classList.add('shake');
-      showOv('crack', crackSVG()+`<div class="crk">Oops! 😱 Tumhari khoobsurti ne screen hi tod di!</div>`);
+      showOv('crack', crackSVG()+`<div class="crk">Oops! 😱 ${r('Tumhare looks','Tumhari khoobsurti')} ne screen hi tod di!</div>`);
       setTimeout(()=>document.body.classList.remove('shake'),500);
     },2400);
     setTimeout(()=>{
       hideOv(); document.body.classList.remove('alert'); card.classList.remove('glitch');
       swap('relax',`<div class="title">Relax 😌</div><div class="shayari" id="sh" style="min-height:120px"></div>
         <div class="next">Tap karo, ab ek magic trick 🔮</div>`,
-        ()=>type($('sh'),`Screen bilkul theek hai...\nBas mera phone bhi\ntumhari cuteness\nhandle nahi kar paaya 🙈`,nextHint));
+        ()=>type($('sh'),`Screen bilkul theek hai...\nBas mera phone bhi\ntumhari ${r('smile','cuteness')}\nhandle nahi kar paaya 🙈`,nextHint));
     },4600);
   });
 }
@@ -611,18 +685,18 @@ function L3(){
 function L4(){
   const S=["1 se 10 ke beech koi bhi ek number socho 🤔\n(mujhe batana mat!)","Ab us number ko double karo ✌️","Ab usme 10 jod do ➕","Ab jo aaya, uska aadha karo ➗","Ab jo number shuru mein socha tha,\nwo isme se ghata do ➖"];
   let i=0;
-  swap('mind',`<div class="ball" id="ball">🔮</div><div class="title">Main tumhara mind padh sakta hoon</div>
+  swap('mind',`<div class="ball" id="ball">🔮</div><div class="title">Main tumhara mind padh ${s('sakta','sakti')} hoon</div>
     <div class="shayari" id="sh"></div><div class="next on" id="nx">Ho gaya? Tap karo 👆</div>`,()=>{
     $('sh').textContent=S[0];
     tap=()=>{
       i++;
       if(i<S.length){ $('sh').textContent=S[i]; return; }
       tap=()=>{}; $('nx').style.opacity=0;
-      $('sh').textContent='Ruko... tumhara dimaag padh raha hoon 🔮'; $('ball').classList.add('spin');
+      $('sh').textContent='Ruko... tumhara dimaag padh raha hai 🔮'; $('ball').classList.add('spin');
       setTimeout(()=>{
         $('ball').classList.remove('spin'); chime(); buzz(150);
-        const r=card.getBoundingClientRect(); burst(r.left+r.width/2,r.top+60,30);
-        type($('sh'),`Tumhare paas 5 bacha hai na? 😎\n\nAur ye bhi pata hai ki\nabhi tum muskura rahi ho 😏`,()=>{
+        const rc=card.getBoundingClientRect(); burst(rc.left+rc.width/2,rc.top+60,30);
+        type($('sh'),`Tumhare paas 5 bacha hai na? 😎\n\nAur ye bhi pata hai ki\nabhi tum muskura ${r('rahe','rahi')} ho 😏`,()=>{
           tap=null; $('nx').style.opacity=''; $('nx').textContent='Tap karo, ek lottery lagi hai 🎟️'; nextHint();
         });
       },1800);
@@ -648,13 +722,13 @@ function L5(){
       const d=x.getImageData(0,0,c.width,c.height).data; let cl=0,tot=0;
       for(let i=3;i<d.length;i+=64){ tot++; if(d[i]===0) cl++; }
       if(cl/tot>.45){ done=true; c.style.opacity=0; chime(); buzz(80);
-        const r=box.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,30);
+        const rc=box.getBoundingClientRect(); burst(rc.left+rc.width/2,rc.top+rc.height/2,30);
         setTimeout(()=>c.remove(),500); nextHint(); }
     }
     c.addEventListener('pointerdown',e=>{ down=true; e.stopPropagation(); });
     c.addEventListener('pointermove',e=>{
       if(!down||done) return;
-      const r=c.getBoundingClientRect(); x.beginPath(); x.arc(e.clientX-r.left,e.clientY-r.top,22,0,6.283); x.fill();
+      const rc=c.getBoundingClientRect(); x.beginPath(); x.arc(e.clientX-rc.left,e.clientY-rc.top,22,0,6.283); x.fill();
       if(++moves%12===0) check();
     });
     addEventListener('pointerup',()=>{ if(down){ down=false; check(); } });
@@ -692,8 +766,8 @@ function L7(){
     setTimeout(()=>{ ov.classList.add('off'); snd(1200,.4,'sine',.08); },2200);
     setTimeout(()=>{
       ov.classList.remove('off'); ov.style.background='#000';
-      ov.innerHTML=`<div class="back">Ghabra gayi? 😜</div><div class="shayari" id="bsh"></div><div class="next" id="bnx">Tap karo 💖</div>`;
-      setTimeout(()=>type($('bsh'),`Phone nahi...\nmera dil band hota hai\njab tum mujhse baat nahi karti 🥺\n\nTum ho to hamesha full charge ⚡💖`,()=>{
+      ov.innerHTML=`<div class="back">Ghabra ${r('gaye','gayi')}? 😜</div><div class="shayari" id="bsh"></div><div class="next" id="bnx">Tap karo 💖</div>`;
+      setTimeout(()=>type($('bsh'),`Phone nahi...\nmera dil band hota hai\njab tum mujhse baat nahi ${r('karte','karti')} 🥺\n\nTum ho to hamesha full charge ⚡💖`,()=>{
         $('bnx').classList.add('on'); ovTap=()=>{ hideOv(); next(); };
       }),700);
     },4200);
@@ -702,15 +776,17 @@ function L7(){
 /* 8. Question */
 function L8(){
   swap('ask',`<div class="title">${N}, ek sawaal... 🥺</div>
-    <div class="shayari" style="min-height:auto;color:#6a1b4d">Kya tum hamesha mere saath rahogi?</div>
+    <div class="shayari" style="min-height:auto;color:#6a1b4d">Kya tum hamesha mere saath ${r('rahoge','rahogi')}?</div>
     <div class="btns"><button class="btn yes" id="yes">Haan ❤️</button><button class="btn no" id="no">Nahi 🙁</button></div>`,()=>{
     $('yes').addEventListener('click',e=>{
       e.stopPropagation(); if(answered) return; answered=true;
-      send(`yes|💖 ${N_RAW} ne HAAN bola!`); step=8; L9();
+      send(`yes|💖 ${N_RAW} ne HAAN bola!`); step=8; updateProg(); L9();
     });
-    $('no').addEventListener('click',e=>{
-      e.stopPropagation(); if(answered) return; answered=true;
-      send(`no|💔 ${N_RAW} ne Nahi bola`); lNoEnd();
+    const no=$('no'); let dodge=0;
+    no.addEventListener('click',e=>{
+      e.stopPropagation(); if(answered) return;
+      if(dodge<2){ dodge++; no.style.transform=`translate(${(Math.random()-.5)*120}px,${(Math.random()-.5)*60}px)`; no.textContent=dodge===1?'Pakka? 🥺':'Soch lo... 🥹'; pop(); return; }
+      answered=true; send(`no|💔 ${N_RAW} ne Nahi bola`); lNoEnd();
     });
   });
 }
@@ -743,19 +819,20 @@ function lFinal(){
     <div class="lang" id="lang">I Love You</div>
     <div class="shayari" id="sh"></div>
     ${SINCE?`<div class="since">Hum saath hain ⏳<div id="since"></div></div>`:''}
+    ${pmsgBlock()}
     <div class="coupon"><b>🎟️ LOVE COUPONS • VALID FOREVER</b>
       <div class="cp">🤗 Unlimited Jhappiyan</div><div class="cp">🍕 1 Surprise Date</div><div class="cp">🌟 Ek Wish, jo bhi bolo</div>
       <div class="code">LOVE-4EVER</div><small>Screenshot lo aur mujhse redeem karo 😉</small></div>
     <p class="sign">— ${ME}</p>
     <div class="tiny">psst... upar wale dil ko 2 second dabake rakho 🤫</div>
     <button class="btn yes" id="rp" style="margin-top:14px">Phir se dekho 🔁</button>`,()=>{
-    type($('sh'),FINAL);
-    const LG=["I Love You","Main tumse pyaar karta hoon","Te Amo","Je t'aime","Saranghae","Aishiteru","Ti Amo","Ich liebe dich"]; let i=0;
+    type($('sh'),FINAL,typePmsg);
+    const LG=["I Love You",`Main tumse pyaar ${s('karta','karti')} hoon`,"Te Amo","Je t'aime","Saranghae","Aishiteru","Ti Amo","Ich liebe dich"]; let i=0;
     setInterval(()=>{ const el=$('lang'); if(!el) return; el.style.opacity=0; setTimeout(()=>{ el.textContent=LG[++i%LG.length]; el.style.opacity=1; },300); },1700);
     if(SINCE){
       const upd=()=>{ const ms=Math.max(0,Date.now()-new Date(SINCE).getTime());
-        const d=Math.floor(ms/864e5), h=Math.floor(ms/36e5)%24, m=Math.floor(ms/6e4)%60, s=Math.floor(ms/1e3)%60;
-        const el=$('since'); if(el) el.textContent=`${d} din ${h} ghante ${m} min ${s} sec ❤️`; };
+        const d=Math.floor(ms/864e5), h=Math.floor(ms/36e5)%24, m=Math.floor(ms/6e4)%60, sc=Math.floor(ms/1e3)%60;
+        const el=$('since'); if(el) el.textContent=`${d} din ${h} ghante ${m} min ${sc} sec ❤️`; };
       upd(); setInterval(upd,1000);
     }
     for(let j=0;j<6;j++) setTimeout(()=>burst(Math.random()*innerWidth,Math.random()*innerHeight*.6,25),j*400);
@@ -772,8 +849,9 @@ function lFinal(){
 }
 
 /* =========================================================
-   😂 ROAST GIFT
+   😂 FRIEND GIFT (boy or girl friend, with or without gaali)
    ========================================================= */
+const G = GW;
 /* 1. Fake lottery */
 function R1(){
   swap('lotto',`<div class="title">🎉 CONGRATULATIONS 🎉</div>
@@ -782,39 +860,39 @@ function R1(){
     <button class="btn blk" id="claim">💰 Paisa Claim Karo</button>`,()=>{
     tada();
     const t0=performance.now();
-    (function up(t){ const k=Math.min(1,(t-t0)/1200); $('amt').textContent='₹'+Math.floor(1000000*k).toLocaleString('en-IN'); if(k<1) requestAnimationFrame(up); })(t0);
+    (function up(t){ const el=$('amt'); if(!el) return; const k=Math.min(1,(t-t0)/1200); el.textContent='₹'+Math.floor(1000000*k).toLocaleString('en-IN'); if(k<1) requestAnimationFrame(up); })(t0);
     $('claim').addEventListener('click',e=>{
       e.stopPropagation(); const b=$('claim'); if(b.disabled) return; b.disabled=true;
       b.textContent='⏳ Bank se baat ho rahi hai...';
       setTimeout(()=>{
         trombone(); buzz([300,100,300]);
-        swap('reject',`<div class="title">❌ CLAIM REJECTED, BHOSDIKE ❌</div><div class="shayari" id="sh" style="text-align:left;font-size:19px"></div>
-          <div class="next">Tap kar aage, bhikhari 👉</div>`,
-          ()=>type($('sh'),`Reason 1: Tujh jaise chutiye ko ₹10 lakh diye to tu 9 lakh ki Maggi aur 1 lakh ka recharge karwa dega 🤡
+        swap('reject',`<div class="title">❌ CLAIM REJECTED, ${esc(G.c.toUpperCase())} ❌</div><div class="shayari" id="sh" style="text-align:left;font-size:19px"></div>
+          <div class="next">Tap kar aage, ${r('bhikhari','bhikharin')} 👉</div>`,
+          ()=>type($('sh'),`Reason 1: Tujh jaise ${G.b} ko ₹10 lakh diye to tu 9 lakh ki Maggi aur 1 lakh ka recharge karwa ${r('dega','degi')} 🤡
 
-Reason 2: Bank manager ne tera PAN card dekha aur bola "ye madarchod to pichla ₹500 bhi nahi lautaya" 😂
+Reason 2: Bank manager ne tera PAN card dekha aur bola "${X('is '+G.e+' ne','isne')} to pichla ₹500 bhi nahi lautaya" 😂
 
-Reason 3: Paise ki zaroorat tujhe nahi, tere lavde jaise dimaag ko hai 🧠`,nextHint));
+Reason 3: Paise ki zaroorat tujhe nahi, tere khaali dimaag ko hai${X(', '+G.a,'')} 🧠`,nextHint));
       },1500);
     });
   });
 }
 /* 2. Roast shayari */
 function R2(){
-  swap('paper',`<div class="title">Tere liye shayari, gandu ✍️</div><div class="shayari" id="sh"></div>
+  swap('paper',`<div class="title">Tere liye shayari, ${esc(G.a)} ✍️</div><div class="shayari" id="sh"></div>
     <div class="next">Tap kar, abhi to shuru hua hai 😈</div>`,
     ()=>type($('sh'),`Phoolon mein gulab,
 mithai mein jalebi,
 phone mein iPhone...
-aur chutiyon mein?
-Tu bhai, tu! 🏆😂
+aur ${X(r('chutiyon','chudailon'),r('buddhuon','pagliyon'))} mein?
+Tu ${r('bhai','behen')}, tu! 🏆😂
 
 Log kehte hain har insaan mein
 kuch na kuch khaas hota hai...
-Tujhme? Behenchod sirf tatti hai 💩
+Tujhme? ${X(r('Behenchod sirf tatti hai 💩','Kamini sirf drama hai 🎭'),'Sirf neend aur bhookh hai 😴🍕')}
 
 Bhagwan ne tujhe banaya badi fursat se,
-bas dimaag daalna bhool gaya, gandu 🧠❌`,()=>{ fart(); buzz(200); nextHint(); }));
+bas dimaag daalna bhool gaya, ${G.a} 🧠❌`,()=>{ fart(); buzz(200); nextHint(); }));
 }
 /* 3. Fake phone hack */
 function R3(){
@@ -823,12 +901,12 @@ function R3(){
     showOv('hack',`<div class="term" id="term"></div>`);
     const LN=[
       `> ${N_RAW} ka phone hack ho raha hai... 💻`,
-      `> Password mila: '${N_RAW}123' 🤦 Itna bada chutiya kaun hota hai, behenchod?`,
-      `> Gallery: 1,247 selfies... sab mein same chutiya pout 😗🤳`,
-      `> Search history: 'gora hone ka gharelu nuskha' (99 baar) 😭`,
-      `> Search: 'crush ne seen kiya reply kyun nahi' (kyunki tu gandu hai) 💀`,
-      `> YouTube: 'How to talk to girls' 7 baar dekha, phir bhi single, lodu 🤡`,
-      `> Bank balance: ₹37.50 (bhikhari saala) 💸`
+      `> Password mila: '${N_RAW}123' 🤦 Itna ${r('bada','badi')} ${G.b} kaun hota hai${X(', '+G.d,'')}?`,
+      `> Gallery: 1,247 selfies... sab mein same pout 😗🤳`,
+      `> Search history: '${r('6 pack abs 1 din mein kaise banaye','glowing skin ka gharelu nuskha')}' (99 baar) 😭`,
+      `> Search: 'crush ne seen kiya reply kyun nahi' (kyunki tu ${G.a} hai) 💀`,
+      `> YouTube: '${r('How to talk to girls','How to make him jealous')}' 7 baar dekha, phir bhi single, ${G.f} 🤡`,
+      `> Bank balance: ₹37.50 (${X(r('bhikhari saala','bhikharin saali'),r('bhikhari','bhikharin'))}) 💸`
     ];
     let i=0;
     function nl(){
@@ -854,34 +932,34 @@ function R3(){
     function relief(){
       ov.className='ov relief';
       ov.innerHTML=`<div class="big">😂</div><div class="shayari" id="rsh"></div><div class="next" id="rnx">Tap kar 👉</div>`;
-      type($('rsh'),`Saans le le bhosdike,\nmazak tha! 🤣\n\nTere phone mein hack karne layak\nkuch hai bhi nahi, gareeb madarchod 😂`,()=>{
+      type($('rsh'),`Saans le le ${G.c},\nmazak tha! 🤣\n\nTere phone mein hack karne layak\nkuch hai bhi nahi, ${X(r('gareeb madarchod','gareeb kamini'),r('gareeb bacche','gareeb bacchi'))} 😂`,()=>{
         $('rnx').classList.add('on'); ovTap=()=>{ hideOv(); next(); };
       });
     }
     setTimeout(nl,400);
   },300);
 }
-/* 4. Chutiyapa test */
+/* 4. Test */
 function R4(){
   let qDone=false;
-  swap('quiz',`<div class="title">CHUTIYAPA TEST 🧠</div>
+  swap('quiz',`<div class="title">${X('CHUTIYAPA','BUDDHUPANA')} TEST 🧠</div>
     <div class="q">Agar 1 kela ₹5 ka hai,<br>to 3 kele kitne ke?</div>
     <div class="opts" id="opts">
       <button class="op" data-a="1">₹15</button><button class="op" data-a="0">₹10</button>
-      <button class="op" data-a="0">Pehle khaunga, phir bataunga 🍌</button><button class="op" data-a="0">Main khud bandar hoon 🐒</button>
+      <button class="op" data-a="0">Pehle ${r('khaunga','khaungi')}, phir ${r('bataunga','bataungi')} 🍌</button><button class="op" data-a="0">Main khud ${r('bandar','bandariya')} hoon 🐒</button>
     </div>
-    <div id="qr"></div><div class="next">Tap kar aage, chutiye 👉</div>`,()=>{
+    <div id="qr"></div><div class="next">Tap kar aage, ${esc(G.b)} 👉</div>`,()=>{
     card.querySelectorAll('.op').forEach(b=>b.addEventListener('click',e=>{
       e.stopPropagation(); if(qDone) return; qDone=true;
       const right=b.dataset.a==='1'; b.classList.add(right?'ok':'bad'); pop();
       $('opts').style.pointerEvents='none';
-      $('qr').innerHTML='<p class="an">Chutiyapa level scan ho raha hai... 🔍</p><div class="bar"><i id="bar"></i></div>';
+      $('qr').innerHTML=`<p class="an">${X('Chutiyapa','Buddhupana')} level scan ho raha hai... 🔍</p><div class="bar"><i id="bar"></i></div>`;
       setTimeout(()=>$('bar').style.width='100%',50);
       setTimeout(()=>{
         trombone();
         $('qr').innerHTML='<div class="shayari" id="sh" style="min-height:auto;margin-top:10px;font-size:19px"></div>';
-        type($('sh'),(right?'Sahi jawab! Par calculator chhupa ke rakha tha na, gandu? 😏\n\n':'Galat, chutiye! 🤦 Kela bhi tujhpe hans raha hai 🍌\n\n')+
-          'Tera IQ: 3 🤡\nChutiyapa level: 100% 📈\n\nScientists confused hain ki itne kam IQ mein\ntu saans kaise le raha hai, bhosdike 🫁',nextHint);
+        type($('sh'),(right?`Sahi jawab! Par calculator chhupa ke rakha tha na, ${G.a}? 😏\n\n`:`Galat, ${G.b}! 🤦 Kela bhi tujhpe hans raha hai 🍌\n\n`)+
+          `Tera IQ: 3 🤡\n${X('Chutiyapa','Buddhupana')} level: 100% 📈\n\nScientists confused hain ki itne kam IQ mein\ntu saans kaise le ${r('raha','rahi')} hai${X(', '+G.c,'')} 🫁`,nextHint);
       },1900);
     }));
   });
@@ -908,24 +986,25 @@ Police aapke ghar pahunch rahi hai...`,()=>{
           ov.className='ov relief';
           ov.innerHTML=`<div class="big">🤡</div><div class="shayari" id="rsh"></div><div class="next" id="rnx">Tap kar 👉</div>`;
           trombone();
-          type($('rsh'),`APRAADH: Itna bada chutiya hona 🤡
+          type($('rsh'),`APRAADH: Itna ${r('bada','badi')} ${G.b} hona 🤡
 SAZA: Zindagi bhar ${ME_RAW} ko chai pilana ☕
 
-Darr gaya na bhosdike? 😂
-Pant geeli to nahi hui? 💦`,()=>{ $('rnx').classList.add('on'); ovTap=()=>{ hideOv(); next(); }; });
+Darr ${r('gaya','gayi')} na ${G.c}? 😂
+${X('Pant geeli to nahi hui? 💦','Saans aa gayi wapas? 😮‍💨')}`,()=>{ $('rnx').classList.add('on'); ovTap=()=>{ hideOv(); next(); }; });
         },900);
       },1000);
     },18);
   },300);
 }
-/* 6. Gaali machine */
+/* 6. Gaali / title machine */
 function R6(){
   const A=["Certified","Mahan","International","Sarkari","Desi","Premium","Khandani","Olympic-level"];
-  const B=["Chutiya","Gandu","Bhosdika","Lavdu","Tatti","Harami","Chirkut","Lodu"];
-  const C=["of the Year 🏆","Number 1 🥇","ka Baap 👑","since 1999 📅","with extra cheese 🧀","Pro Max 📱","Limited Edition 💎","ka Brand Ambassador 🎤"];
+  const B = SPICY ? r(["Chutiya","Gandu","Bhosdika","Lavdu","Tatti","Harami","Chirkut","Lodu"],["Kamini","Kutti","Chudail","Harami","Chirkut","Nautanki","Chhipkali","Bhootni"])
+                  : r(["Buddhu","Bandar","Aalsi","Kanjoos","Nalayak","Pagal","Chirkut","Dramebaaz"],["Pagli","Bandariya","Aalsi","Kanjoos","Nalayak","Drama Queen","Chirkut","Chatterbox"]);
+  const C=["of the Year 🏆","Number 1 🥇",r("ka Baap 👑","ki Maa 👑"),"since 1999 📅","with extra cheese 🧀","Pro Max 📱","Limited Edition 💎",r("ka","ki")+" Brand Ambassador 🎤"];
   let spins=3, busy=false;
-  swap('slot',`<div class="title">🎰 GAALI MACHINE 🎰</div>
-    <p style="font-size:13px">${N} ke liye special gaali bana</p>
+  swap('slot',`<div class="title">🎰 ${X('GAALI','TITLE')} MACHINE 🎰</div>
+    <p style="font-size:13px">${N} ke liye special ${X('gaali','title')} bana</p>
     <div class="reels"><div class="reel" id="r0">???</div><div class="reel" id="r1">???</div><div class="reel" id="r2">???</div></div>
     <div class="slot-res" id="sr"></div>
     <button class="btn blk" id="spin">🎰 SPIN KAR (3 baaki)</button>
@@ -942,9 +1021,9 @@ function R6(){
           if(i===2){
             busy=false; tada(); buzz(100);
             $('sr').textContent=`${N_RAW} = ${res.join(' ')}`;
-            const r=card.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,20);
+            const rc=card.getBoundingClientRect(); burst(rc.left+rc.width/2,rc.top+rc.height/2,20);
             if(spins>0) $('spin').textContent=`🎰 PHIR SE SPIN KAR (${spins} baaki)`;
-            else{ $('spin').remove(); setTimeout(()=>{ $('sr').textContent+=`\n\nMachine bhi thak gayi tujhe gaali dete dete 😮‍💨`; nextHint(); },800); }
+            else{ $('spin').remove(); setTimeout(()=>{ $('sr').textContent+=`\n\nMachine bhi thak gayi tujhe ${X('gaali','title')} dete dete 😮‍💨`; nextHint(); },800); }
           }
         },700+i*400);
       });
@@ -953,7 +1032,8 @@ function R6(){
 }
 /* 7. Live aaina (camera) */
 function R7(){
-  swap('mirror',`<div class="title">Duniya ka sabse bada chutiya dekhna hai? 👀</div>
+  const big = r('bada','badi');
+  swap('mirror',`<div class="title">Duniya ${r('ka','ki')} sabse ${big} ${esc(G.b)} dekhna hai? 👀</div>
     <div id="mw"><button class="btn blk" id="show" style="margin-top:10px">Haan dikha 😏</button>
       <p class="tiny">(Camera permission maangega. Kuch record nahi hota 😉)</p></div>
     <div class="shayari" id="sh" style="min-height:auto;margin-top:10px"></div>
@@ -962,56 +1042,56 @@ function R7(){
       e.stopPropagation(); $('show').disabled=true;
       try{
         camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-        $('mw').innerHTML=`<div class="mirror"><video id="vid" autoplay playsinline muted></video><div class="crown">👑</div><div class="mlabel">🤡 LIVE: DUNIYA KA SABSE BADA CHUTIYA</div></div>`;
+        $('mw').innerHTML=`<div class="mirror"><video id="vid" autoplay playsinline muted></video><div class="crown">👑</div><div class="mlabel">🤡 LIVE: DUNIYA ${r('KA','KI')} SABSE ${big.toUpperCase()} ${esc(G.b.toUpperCase())}</div></div>`;
         $('vid').srcObject=camStream; trombone(); buzz(200);
-        setTimeout(()=>type($('sh'),`Mil gaya na? 😂\nItna bada chutiya pehli baar dekha?\nAaina bhi sharma gaya, behenchod 🪞`,nextHint),3000);
+        setTimeout(()=>type($('sh'),`Mil gaya na? 😂\nItna ${big} ${G.b} pehli baar dekha?\nAaina bhi sharma gaya${X(', '+G.d,'')} 🪞`,nextHint),3000);
       }catch(err){
         $('mw').innerHTML=''; fart();
-        type($('sh'),`Camera ne bhi teri shakal dekhne se mana kar diya, bhosdike 😂📵\n\nKoi baat nahi, aaina dekh le... wahi dikhega 🪞`,nextHint);
+        type($('sh'),`Camera ne bhi teri shakal dekhne se mana kar diya, ${G.c} 😂📵\n\nKoi baat nahi, aaina dekh le... wahi dikhega 🪞`,nextHint);
       }
     });
   });
 }
 /* 8. Certificate */
 function R8(){
-  swap('cert',`<div class="title">🏆 CERTIFICATE OF CHUTIYAPA 🏆</div>
+  swap('cert',`<div class="title">🏆 CERTIFICATE OF ${X('CHUTIYAPA','BUDDHUPANA')} 🏆</div>
     <p style="font-size:13px">Ye certificate garv ke saath diya jata hai</p>
     <div class="cname">${N}</div>
     <div class="awards">
-      🥇 Duniya ka No. 1 Chutiya (lagatar 10 saal se)<br>
-      🥇 "Bas 5 min mein aaya" bolke ghar se nikla bhi nahi, gandu<br>
+      🥇 Duniya ${r('ka','ki')} No. 1 ${esc(G.b)} (lagatar 10 saal se)<br>
+      🥇 "Bas 5 min mein aa ${r('raha','rahi')} hoon" bolke ghar se ${r('nikla','nikli')} bhi nahi${X(', '+esc(G.a),'')}<br>
       🥇 Party mein sabse pehle khaana, bill ke time bathroom 🚽<br>
-      🥇 Behenchod-level bakchodi mein Gold Medal<br>
-      🥇 Professional Bhosdika (Lifetime Achievement)
+      🥇 ${X('Behenchod-level bakchodi','Non-stop bakbak')} mein Gold Medal<br>
+      🥇 Professional ${X(r('Bhosdika','Kamini'),r('Aalsi','Drama Queen'))} (Lifetime Achievement)
     </div>
-    <div class="sig">— ${ME}<br><small style="font-size:12px">(Chief Guest &amp; Tera Baap... matlab Best Friend 😎)</small></div>
-    <div class="stamp">CERTIFIED CHUTIYA 🤡</div>
+    <div class="sig">— ${ME}<br><small style="font-size:12px">(Chief Guest &amp; ${s('Tera Baap','Teri Maa')}... matlab Best Friend 😎)</small></div>
+    <div class="stamp">CERTIFIED ${esc(G.b.toUpperCase())} 🤡</div>
     <div class="next">Tap kar, ek last sawaal 👉</div>`,()=>{
     setTimeout(()=>{ snd(70,.35,'square',.25); buzz(250);
-      const r=card.getBoundingClientRect(); burst(r.right-60,r.bottom-80,25); },1300);
+      const rc=card.getBoundingClientRect(); burst(rc.right-60,rc.bottom-80,25); },1300);
     setTimeout(nextHint,1700);
   });
 }
 /* 9. Question */
 function R9(){
-  swap('paper',`<div class="title">Sach bata behenchod... 🤨</div>
-    <div class="shayari" style="min-height:auto">Main tera best friend hoon na?</div>
+  swap('paper',`<div class="title">Sach bata ${esc(G.d)}... 🤨</div>
+    <div class="shayari" style="min-height:auto">Main ${s('tera','teri')} best friend hoon na?</div>
     <div class="btns"><button class="btn yes" id="yes">Haan 🤝</button><button class="btn no" id="no">Nahi 🙄</button></div>`,()=>{
     $('yes').addEventListener('click',e=>{
       e.stopPropagation(); if(answered) return; answered=true;
-      send(`yes|🤝 ${N_RAW} ne maana: tu uska best friend hai!`); tada(); rFinale();
+      send(`yes|🤝 ${N_RAW} ne maana: tu ${s('uska','uski')} best friend hai!`); tada(); rFinale();
     });
     $('no').addEventListener('click',e=>{
       e.stopPropagation(); if(answered) return; answered=true;
-      send(`no|😂 ${N_RAW} ne Nahi bola (jhootha gandu)`); fart();
-      step=8;
-      swap('reject',`<div class="title">JHOOTH MAT BOL MADARCHOD! 😂</div>
+      send(`no|😂 ${N_RAW} ne Nahi bola (${r('jhootha','jhoothi')})`); fart();
+      step=8; updateProg();
+      swap('reject',`<div class="title">JHOOTH MAT BOL${X(' '+esc(r('MADARCHOD','KAMINI')),'')}! 😂</div>
         <div class="shayari" id="sh"></div><div class="next">Tap kar 👉</div>`,
-        ()=>type($('sh'),`Tere jaise gandu ko
+        ()=>type($('sh'),`Tere jaise ${G.a} ko
 mere alawa koi jhelega bhi nahi 🤡
 
 Tera WhatsApp "last seen" bhi
-sirf main check karta hoon, chutiye 😂
+sirf main check ${s('karta','karti')} hoon${X(', '+G.b,'')} 😂
 
 Chal maaf kiya... aage dekh 👀`,nextHint));
     });
@@ -1019,23 +1099,24 @@ Chal maaf kiya... aage dekh 👀`,nextHint));
 }
 /* 10. Emotional finale */
 function rFinale(){
-  step=99; document.body.classList.add('final'); buzz([80,40,80]);
+  step=99; updateProg(); document.body.classList.add('final'); buzz([80,40,80]);
   swap('rfinal',`<div class="big">🫂</div>
     <div class="title">Ek baat sun, ${N}...</div>
     <div class="shayari" id="sh"></div>
+    ${pmsgBlock()}
     <div class="coupon"><b>🎟️ DOSTI COUPON • LIFETIME VALID</b><br>
-      ☕ 1 Free Chai (bill tu dega, bhikhari 😂)<br>🍕 1 Party (wo bhi tu dega)<br>🤝 Unlimited saath (ye main dunga)</div>
-    <p class="sig">— Tera harami dost, ${ME}</p>
+      ☕ 1 Free Chai (bill tu ${r('dega','degi')}, ${r('bhikhari','bhikharin')} 😂)<br>🍕 1 Party (wo bhi tu ${r('dega','degi')})<br>🤝 Unlimited saath (ye main ${s('dunga','dungi')})</div>
+    <p class="sig">— ${s('Tera','Teri')} ${X('harami','pagal')} dost, ${ME}</p>
     <button class="btn blk" id="rp" style="margin-top:14px">Phir se dekh 🔁</button>`,()=>{
-    type($('sh'),`Gaali deta hoon kyunki tu apna hai,
-gairon ko to "aap" bolta hoon 😌
+    type($('sh'),`${X('Gaali '+s('deta','deti'),'Pareshan '+s('karta','karti'))} hoon kyunki tu ${r('apna','apni')} hai,
+gairon ko to "aap" ${s('bolta','bolti')} hoon 😌
 
-Tu chutiya hai, gandu hai, bhosdika hai...
-par mera hai 🤝
+Tu ${G.b} hai, ${G.a} hai, ${G.c} hai...
+par ${r('mera','meri')} hai 🤝
 
 Duniya saath chhod de,
-par raat ke 3 baje phone uthane wala
-ek hi madarchod hai... tu ❤️`);
+par raat ke 3 baje phone uthane ${r('wala','wali')}
+ek hi ${X(r('madarchod','kamini'),r('pagal','pagli'))} hai... tu ❤️`,typePmsg);
     for(let j=0;j<6;j++) setTimeout(()=>burst(Math.random()*innerWidth,Math.random()*innerHeight*.6,25),j*400);
     $('rp').addEventListener('click',e=>{ e.stopPropagation(); location.reload(); });
   });
@@ -1050,8 +1131,9 @@ $('gift').addEventListener('click',()=>{
   send(`open|🎁 ${N_RAW} ne gift khol liya!`);
   g.classList.add('open'); $('hint').style.opacity=0; $('topText').style.opacity=0; buzz(60);
   if(TYPE==='L') chime();
-  const r=g.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,45);
-  setTimeout(()=>CARDS[0](),650); setTimeout(()=>$('stage').style.display='none',900);
+  const rc=g.getBoundingClientRect(); burst(rc.left+rc.width/2,rc.top+rc.height/2,45);
+  const pb=document.createElement('div'); pb.className='progress'; pb.innerHTML='<i id="prog"></i>'; document.body.appendChild(pb);
+  setTimeout(()=>{ CARDS[0](); updateProg(); },650); setTimeout(()=>$('stage').style.display='none',900);
 });
 card.addEventListener('click',e=>{
   if(typer){ typer.finish(); return; }
@@ -1071,20 +1153,21 @@ ov.addEventListener('click',()=>{
    ========================================================= */
 if(MODE==='gift' && N_RAW && ME_RAW){
   document.body.className=TYPE;
+  if(PREVIEW){ const pv=document.createElement('div'); pv.className='pvtag'; pv.textContent='👀 Preview: isse jawab track nahi hoga'; document.body.appendChild(pv); }
   if(TYPE==='L'){
     setEmojis(EM_L); CARDS=[L1,L2,L3,L4,L5,L6,L7,L8,L9];
     document.title=`Sirf ${N_RAW} ke liye 🎁`;
-    $('topText').textContent=`Sirf ${N_RAW} ke liye... 💝`;
+    $('topText').textContent=`Sirf ${N_RAW} ke liye... ${r('💙','💝')}`;
     $('hint').innerHTML='Tap karke kholo 🎀<br>(sound ON rakhna 🔊)';
   } else {
-    setEmojis(EM_R); CARDS=[R1,R2,R3,R4,R5,R6,R7,R8,R9,rFinale];
+    setEmojis(SPICY?EM_R:EM_RC); CARDS=[R1,R2,R3,R4,R5,R6,R7,R8,R9,rFinale];
     document.title=`${N_RAW} ke liye gift 🎁`;
     $('topText').textContent=`OYE ${N_RAW.toUpperCase()}! TERE LIYE GIFT 🎁`;
-    $('hint').innerHTML='Khol ke dekh bhosdike, darr mat 😏<br>(bomb nahi hai... shayad 💣)<br>🔊 sound ON rakh';
+    $('hint').innerHTML=`Khol ke dekh${X(' '+esc(G.c),'')}, darr mat 😏<br>(bomb nahi hai... shayad 💣)<br>🔊 sound ON rakh`;
   }
   $('stage').style.display='flex';
 } else if(MODE==='boy' && N_RAW && ME_RAW){
-  document.body.className=TYPE; setEmojis(TYPE==='L'?EM_L:EM_R);
+  document.body.className=TYPE; setEmojis(TYPE==='L'?EM_L:(SPICY?EM_R:EM_RC));
   document.title='Jawab ka intezaar 💌';
   trackerPage();
 } else {
